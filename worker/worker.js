@@ -1,6 +1,6 @@
 // ふたりの近くリスト：Googleマップの共有リンクから「名前」と「座標」を取り出す Cloudflare Worker
-// 使い方: GET https://<worker>.workers.dev/?url=<Googleマップのリンク>
-// 返り値: {name, lat, lng, url}  （取れなかった項目は null）
+// 使い方: GET https://<worker>.workers.dev/?url=<Googleマップのリンク>  → {name, lat, lng, approx, address, url}
+//         GET https://<worker>.workers.dev/?q=<地名・駅名・住所>         → {results:[{title, lat, lng}]}
 // Googleマップ以外のURLは受け付けません。
 
 const ALLOW_ORIGINS = ["https://kj-physical.github.io", "http://localhost:8766"];
@@ -71,6 +71,29 @@ async function geocodeGSI(addr) {
   const g = Array.isArray(a) && a[0] && a[0].geometry && a[0].geometry.coordinates;
   return g ? { lat: +g[1], lng: +g[0] } : null;
 }
+// 地名・駅名・住所の検索（OpenStreetMap Nominatim ＋ 国土地理院）
+async function searchPlaces(q) {
+  const out = [];
+  const add = (title, lat, lng) => {
+    if (!isFinite(lat) || !isFinite(lng)) return;
+    if (out.some(o => o.title === title || (Math.abs(o.lat - lat) < 0.0005 && Math.abs(o.lng - lng) < 0.0005))) return;
+    out.push({ title, lat, lng });
+  };
+  const [osm, gsi] = await Promise.allSettled([
+    fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=jp&accept-language=ja&q=" + encodeURIComponent(q),
+      { headers: { "User-Agent": "futari-nearby/1.0 (https://kj-physical.github.io/nearby/)" } }).then(r => r.ok ? r.json() : []),
+    fetch("https://msearch.gsi.go.jp/address-search/AddressSearch?q=" + encodeURIComponent(normalizeAddr(q))).then(r => r.ok ? r.json() : []),
+  ]);
+  for (const x of (osm.status === "fulfilled" && Array.isArray(osm.value) ? osm.value : [])) {
+    const parts = String(x.display_name || "").split(",").map(t => t.trim());
+    add(parts.slice(0, 3).join(" ・ "), +x.lat, +x.lon);
+  }
+  for (const x of (gsi.status === "fulfilled" && Array.isArray(gsi.value) ? gsi.value.slice(0, 5) : [])) {
+    const g = x.geometry && x.geometry.coordinates;
+    if (g) add(String(x.properties && x.properties.title || q), +g[1], +g[0]);
+  }
+  return out.slice(0, 6);
+}
 const unescapeHtml = s => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 
 export default {
@@ -79,7 +102,14 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors(origin) });
     if (request.method !== "GET") return json({ error: "method" }, 405, origin);
 
-    const target = new URL(request.url).searchParams.get("url");
+    const params = new URL(request.url).searchParams;
+    const q = params.get("q");
+    if (q) {
+      if (q.length > 100) return json({ error: "長すぎます" }, 400, origin);
+      try { return json({ results: await searchPlaces(q) }, 200, origin); }
+      catch (e) { return json({ error: "検索に失敗しました" }, 502, origin); }
+    }
+    const target = params.get("url");
     let u;
     try { u = new URL(target); } catch (e) { return json({ error: "URLが正しくありません" }, 400, origin); }
     if (!isGoogleMaps(u)) return json({ error: "Googleマップのリンクだけ使えます" }, 400, origin);
