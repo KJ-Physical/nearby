@@ -102,6 +102,9 @@ details[open] summary::after{transform:rotate(-135deg)}
 #map .pop .acts{margin-top:8px}
 #map .pop .acts a{font-size:13px}
 #map .leaflet-control-attribution{font-size:10px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin:-4px 0 12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.legend i.me{background:#fff;border:2px solid var(--ink);width:10px;height:10px;box-sizing:border-box}
 @media (prefers-color-scheme:dark){#map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}#map{background:#111}}
 :root[data-theme=dark] #map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 .visited{font-size:13px;color:var(--accent);margin:2px 0 0}
@@ -163,6 +166,7 @@ details[open] summary::after{transform:rotate(-135deg)}
   </div>
 
   <div id="map" hidden></div>
+  <div class="legend" id="legend" hidden><span><i style="background:var(--accent)"></i>行きたい</span><span><i style="background:var(--blue)"></i>行った</span><span><i class="me"></i>基準の場所</span></div>
   <div id="list"></div>
 
   <details id="noCoordBox" hidden>
@@ -290,12 +294,13 @@ function render(){
   const nDone=located.filter(s=>s.visited).length;
   $('#nWant').textContent=located.length-nDone;$('#nDone').textContent=nDone;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
-  $('#radius').hidden=view==='done'||!!query;
+  $('#radius').hidden=(view==='done'&&disp!=='map')||!!query;
+  $('#tabs').hidden=disp==='map';$('#legend').hidden=disp!=='map';
   $('#origin').hidden=!hereLabel;$('#originName').textContent=hereLabel;
   const qq=query.trim().toLowerCase();
-  let items=located.filter(s=>view==='done'?s.visited:!s.visited).map(s=>({...s,d:here?haversine(here,s):null}));
+  let items=located.filter(s=>disp==='map'||(view==='done'?s.visited:!s.visited)).map(s=>({...s,d:here?haversine(here,s):null}));
   if(qq)items=items.filter(s=>(s.name+' '+s.note+' '+s.vnote).toLowerCase().includes(qq));
-  else if(view==='want'&&here&&radius)items=items.filter(s=>s.d<=radius);
+  else if((disp==='map'||view==='want')&&here&&radius)items=items.filter(s=>s.d<=radius);
   const cnt={};for(const s of items)cnt[s.cat]=(cnt[s.cat]||0)+1;
   $('#cats').innerHTML=`<button class="cat${catFilter?'':' on'}" data-c="">すべて<small>${items.length}</small></button>`+
     CATS.filter(c=>cnt[c]||c===catFilter).map(c=>`<button class="cat${catFilter===c?' on':''}" data-c="${c}">${c}<small>${cnt[c]||0}</small></button>`).join('');
@@ -544,8 +549,9 @@ function loadLeaflet(){
 }
 async function drawMap(items){
   try{await loadLeaflet()}catch(e){$('#map').innerHTML='<div class="empty">地図を読み込めませんでした。通信状況を確認してください。</div>';return}
-  const css=getComputedStyle(document.documentElement);
-  const cGo=css.getPropertyValue('--accent').trim()||'#14804a',cDone=css.getPropertyValue('--blue').trim()||'#0a66d8',cInk=css.getPropertyValue('--ink').trim()||'#111';
+  // CSS変数（light-dark()）を実際の色に解決してから地図に渡す
+  const cssColor=(v,fb)=>{const e=document.createElement('span');e.style.color=`var(${v})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c||fb};
+  const cGo=cssColor('--accent','#14804a'),cDone=cssColor('--blue','#0a66d8'),cInk=cssColor('--ink','#111');
   if(!map){
     map=L.map('map',{zoomControl:true});
     L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,
