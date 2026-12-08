@@ -34,6 +34,12 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .chip{flex:1;border:0;border-radius:0;padding:6px 0;min-height:36px;font-size:13px;color:var(--sub);background:transparent}
 .chip+.chip{border-left:1px solid var(--line)}
 .chip.on{background:var(--ink);color:var(--bg);font-weight:700}
+.cats{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:none;border-radius:999px;padding:5px 12px;min-height:34px;font-size:13px;color:var(--sub);background:transparent}
+.cat.on{border-color:var(--ink);color:var(--ink);font-weight:700}
+.cat small{margin-left:4px;color:var(--sub);font-weight:400}
+.catsel{appearance:none;-webkit-appearance:none;font-size:11px;padding:1px 8px;min-height:0;border-radius:4px;border:1px solid var(--line);background:var(--soft);color:var(--sub);margin-left:6px;vertical-align:2px;cursor:pointer}
 #list{border-top:1px solid var(--line)}
 .spot{padding:14px 2px;display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:start;border-bottom:1px solid var(--line)}
 .dist{line-height:1.25;padding-top:2px}
@@ -94,6 +100,7 @@ details[open] summary::after{transform:rotate(-135deg)}
     <button class="chip" data-r="50000">50km</button>
     <button class="chip" data-r="0">すべて</button>
   </div>
+  <div class="cats" id="cats"></div>
 
   <div id="localBanner" class="banner" hidden>
     <span id="localText"></span>
@@ -113,6 +120,7 @@ details[open] summary::after{transform:rotate(-135deg)}
     <form class="form" id="addForm">
       <input id="fName" placeholder="場所の名前" required>
       <input id="fNote" placeholder="メモ（任意）">
+      <select id="fCat"></select>
       <input id="fCoord" placeholder="GoogleマップのURL か 座標">
       <div class="row">
         <button type="button" id="useHere">今いる場所を使う</button>
@@ -160,11 +168,13 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let shared=[], sharedOk=false, here=null, radius=3000;
-let local={added:[],hidden:[],fix:{}};
+let local={added:[],hidden:[],fix:{},cat:{}};
+const CATS=['飲食','観光','買い物','宿','その他'];
+let catFilter='';
 
 function loadLocal(){
   try{const v=JSON.parse(localStorage.getItem(LKEY));
-    if(v&&Array.isArray(v.added))local={added:v.added,hidden:Array.isArray(v.hidden)?v.hidden:[],fix:v.fix&&typeof v.fix==='object'?v.fix:{}}}catch(e){}
+    if(v&&Array.isArray(v.added))local={added:v.added,hidden:Array.isArray(v.hidden)?v.hidden:[],fix:v.fix&&typeof v.fix==='object'?v.fix:{},cat:v.cat&&typeof v.cat==='object'?v.cat:{}}}catch(e){}
 }
 function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(local))}catch(e){toast('この端末に保存できませんでした')}}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2400)}
@@ -172,13 +182,13 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show'
 // 場所を見分けるキー：GoogleマップのURLにある場所ID、なければ名前
 const keyOf=s=>{const m=String(s.url||'').match(/1s(0x[0-9a-f]+:0x[0-9a-f]+)/i);return m?m[1].toLowerCase():'n:'+s.name};
 const clean=x=>({name:String(x.name).trim(),note:String(x.note||''),url:String(x.url||''),
-  lat:typeof x.lat==='number'&&isFinite(x.lat)?x.lat:null,lng:typeof x.lng==='number'&&isFinite(x.lng)?x.lng:null});
+  lat:typeof x.lat==='number'&&isFinite(x.lat)?x.lat:null,lng:typeof x.lng==='number'&&isFinite(x.lng)?x.lng:null,cat:CATS.includes(x.cat)?x.cat:'その他'});
 
 function allSpots(){
   const sk=new Set(shared.map(keyOf)),sn=new Set(shared.map(s=>s.name));
   const a=shared.map(s=>({...s,k:keyOf(s),src:'shared'})).filter(s=>!local.hidden.includes(s.k));
   const b=local.added.filter(s=>!sk.has(keyOf(s))&&!sn.has(s.name)).map(s=>({...s,k:keyOf(s),src:'local'}));
-  return a.concat(b).map(s=>{const f=local.fix[s.k];return f&&s.lat==null?{...s,lat:f.lat,lng:f.lng}:s});
+  return a.concat(b).map(s=>{const f=local.fix[s.k];if(f&&s.lat==null)s={...s,lat:f.lat,lng:f.lng};const c=local.cat[s.k];return c&&CATS.includes(c)?{...s,cat:c}:s});
 }
 
 function parseCoords(text){
@@ -211,21 +221,26 @@ function render(){
   const nLocal=spots.filter(s=>s.src==='local').length;
   $('#summary').textContent=sharedOk?`${shared.length}件`+(nLocal?`＋この端末だけ ${nLocal}件`:'')+(local.hidden.length?`（非表示 ${local.hidden.length}件）`:'')
     :`共有リスト（spots.json）を読み込めませんでした`+(nLocal?`。この端末の ${nLocal}件だけ表示中`:'');
-  const pending=nLocal+local.hidden.length+Object.keys(local.fix).length;
+  const pending=nLocal+local.hidden.length+Object.keys(local.fix).length+Object.keys(local.cat).length;
   $('#localBanner').hidden=!(sharedOk&&pending);
   $('#localText').textContent=`この端末だけの変更が ${pending}件あります。共有リストを書き出して GitHub に上げると2人で共有できます。`;
   $('#unhideBtn').hidden=!local.hidden.length;
 
   let items=located.map(s=>({...s,d:here?haversine(here,s):null}));
-  if(here){items.sort((a,b)=>a.d-b.d);if(radius)items=items.filter(s=>s.d<=radius)}
+  if(here&&radius)items=items.filter(s=>s.d<=radius);
+  const cnt={};for(const s of items)cnt[s.cat]=(cnt[s.cat]||0)+1;
+  $('#cats').innerHTML=`<button class="cat${catFilter?'':' on'}" data-c="">すべて<small>${items.length}</small></button>`+
+    CATS.filter(c=>cnt[c]||c===catFilter).map(c=>`<button class="cat${catFilter===c?' on':''}" data-c="${c}">${c}<small>${cnt[c]||0}</small></button>`).join('');
+  if(catFilter)items=items.filter(s=>s.cat===catFilter);
+  if(here)items.sort((a,b)=>a.d-b.d);
   else items.sort((a,b)=>a.name.localeCompare(b.name,'ja'));
   $('#list').innerHTML=!items.length
-    ?`<div class="empty">${here?`${fmtDist(radius)}以内に行きたい場所はありません。<br>範囲を広げてみてください。`:'まだ場所がありません。'}</div>`
+    ?`<div class="empty">${here?`${fmtDist(radius)}以内に${catFilter?'「'+catFilter+'」の':''}行きたい場所はありません。<br>範囲を広げてみてください。`:'まだ場所がありません。'}</div>`
     :items.map(s=>`
       <div class="spot">
         <div class="dist">${s.d!=null?`<b>${fmtDist(s.d)}</b><small>${bearing(here,s)}${fmtWalk(s.d)?'<br>'+fmtWalk(s.d):''}</small>`:'<small>現在地<br>未取得</small>'}</div>
         <div>
-          <h3>${esc(s.name)}${s.src==='local'?'<span class="tag">この端末</span>':''}</h3>
+          <h3>${esc(s.name)}<select class="catsel" data-setcat="${esc(s.k)}" aria-label="カテゴリ">${CATS.map(c=>`<option${c===s.cat?' selected':''}>${c}</option>`).join('')}</select>${s.src==='local'?'<span class="tag">この端末</span>':''}</h3>
           ${s.note?`<div class="note">${esc(s.note)}</div>`:''}
           <div class="acts">
             <a class="go" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">ルート</a>
@@ -320,7 +335,7 @@ function download(text,name){
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 async function exportJSON(p){
-  const data=allSpots().map(({name,note,url,lat,lng})=>({name,note,url,lat,lng}));
+  const data=allSpots().map(({name,note,url,lat,lng,cat})=>({name,note,url,lat,lng,cat}));
   const usePass=p||pass;
   if(mode==='enc'||p){
     if(!usePass){toast('合言葉が必要です');return}
@@ -353,13 +368,19 @@ $('#addForm').onsubmit=e=>{e.preventDefault();
   const raw=$('#fCoord').value.trim(),c=parseCoords(raw);
   if(raw&&!c){toast('位置を読み取れませんでした（短縮URLは不可）');return}
   const url=/^https?:\/\//.test(raw)?raw:'';
-  const [n]=addLocal([{name,note:$('#fNote').value.trim(),url,lat:c?c.lat:null,lng:c?c.lng:null}]);
+  const [n]=addLocal([{name,note:$('#fNote').value.trim(),url,lat:c?c.lat:null,lng:c?c.lng:null,cat:$('#fCat').value}]);
   if(n){e.target.reset();toast(name+' を追加しました')}else toast('同じ場所がもうリストにあります')};
 $('#importFile').onchange=async e=>{
   const list=[];for(const f of e.target.files){try{const t=await f.text();list.push(...(/\.csv$/i.test(f.name)?fromCSV(t):fromJSON(t)))}catch(err){toast(f.name+' を読めませんでした')}}
   e.target.value='';if(!list.length)return;
   const [a,s]=addLocal(list);toast(`${a}件追加しました`+(s?`（すでにある${s}件は省略）`:''))};
 $('#exportBtn').onclick=$('#exportBtn2').onclick=()=>exportJSON();
+$('#fCat').innerHTML=CATS.map(c=>`<option${c==='観光'?' selected':''}>${c}</option>`).join('');
+$('#cats').onclick=e=>{const b=e.target.closest('.cat');if(!b)return;catFilter=b.dataset.c;render()};
+$('#list').onchange=e=>{const k=e.target.dataset.setcat;if(k==null)return;const c=e.target.value;
+  const la=local.added.find(x=>keyOf(x)===k);
+  if(la)la.cat=c;else{const sh=shared.find(x=>keyOf(x)===k);if(sh&&sh.cat===c)delete local.cat[k];else local.cat[k]=c}
+  saveLocal();render();toast(`カテゴリを「${c}」にしました`)};
 $('#lockForm').onsubmit=async e=>{e.preventDefault();
   const btn=$('#unlockBtn');btn.disabled=true;btn.textContent='確認中…';
   const ok=await tryUnlock($('#pass').value);
@@ -405,6 +426,7 @@ function setShared(d){
   local.added=local.added.filter(s=>!sk.has(keyOf(s))&&!sn.has(s.name));
   for(const k of Object.keys(local.fix)){const s=shared.find(x=>keyOf(x)===k);if(!s||s.lat!=null)delete local.fix[k]}
   local.hidden=local.hidden.filter(k=>sk.has(k));
+  for(const k of Object.keys(local.cat)){const s=shared.find(x=>keyOf(x)===k);if(!s||s.cat===local.cat[k])delete local.cat[k]}
   if(before!==local.added.length)toast('共有リストに反映済みの追加分を整理しました');
   saveLocal();render();
 }
