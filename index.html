@@ -369,10 +369,14 @@ const WORKER_URL='https://nearby.ukupenn421.workers.dev';  // Cloudflare Worker�
 const GH_REPO='KJ-Physical/nearby', GH_PATH='spots.enc.json', TKEY='futari-gh';
 let token=null;try{token=localStorage.getItem(TKEY)}catch(e){}
 const ghHeaders=()=>({Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
-function ghError(st){return st===401?'トークンが無効か、期限切れです':st===403||st===404?'このトークンには書き込み権限がありません':'GitHub との通信に失敗しました（'+st+'）'}
+function ghError(st,msg){
+  const base=st===401?'トークンが無効か、期限切れです':st===404?'このトークンでは nearby リポジトリが見えません（Repository access に nearby が入っているか確認）':st===403?'このトークンには権限が足りません（Contents が Read and write か確認）':'GitHub との通信に失敗しました';
+  return base+'（'+st+(msg?': '+msg:'')+'）';
+}
+async function ghFail(r){let m='';try{m=(await r.json()).message||''}catch(e){}return ghError(r.status,m)}
 async function ghGet(){
   const r=await fetch(`https://api.github.com/repos/${GH_REPO}/contents/${GH_PATH}?ref=main&t=${Date.now()}`,{headers:ghHeaders(),cache:'no-store'});
-  if(!r.ok)throw ghError(r.status);
+  if(!r.ok)throw await ghFail(r);
   const j=await r.json();
   return{box:JSON.parse(atob(j.content.replace(/\s/g,''))),sha:j.sha};
 }
@@ -388,7 +392,7 @@ async function ghUpdate(mutate,message){
     const r=await fetch(`https://api.github.com/repos/${GH_REPO}/contents/${GH_PATH}`,{method:'PUT',headers:{...ghHeaders(),'Content-Type':'application/json'},
       body:JSON.stringify({message,content:btoa(JSON.stringify(nb)),sha:g.sha,branch:'main'})});
     if(r.ok){box=nb;setShared(next);return next}
-    if(r.status!==409&&r.status!==422)throw ghError(r.status);
+    if(r.status!==409&&r.status!==422)throw await ghFail(r);
   }
   throw'ほかの更新と重なりました。もう一度試してください';
 }
