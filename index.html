@@ -130,25 +130,15 @@ details[open] summary::after{transform:rotate(-135deg)}
       <select id="lkCat"></select>
       <input id="lkNote" placeholder="メモ（任意）">
       <div class="muted" id="lkInfo"></div>
+      <div class="row" id="lkFix" hidden>
+        <input id="lkCoord" placeholder="座標 か 開いた後のURL">
+        <button type="button" id="lkHere" style="flex:0 0 auto">今いる場所を使う</button>
+      </div>
       <button class="primary" id="lkAdd">共有リストに追加</button>
     </div>
     <p class="muted" id="lkMsg"></p>
   </details>
 
-  <details>
-    <summary>手入力で追加</summary>
-    <form class="form" id="addForm">
-      <input id="fName" placeholder="場所の名前" required>
-      <input id="fNote" placeholder="メモ（任意）">
-      <select id="fCat"></select>
-      <input id="fCoord" placeholder="GoogleマップのURL か 座標">
-      <div class="row">
-        <button type="button" id="useHere">今いる場所を使う</button>
-        <button type="submit" class="primary">追加する</button>
-      </div>
-    </form>
-    <p class="muted">手入力した場所はまずこの端末だけに入ります。上の緑の帯から共有リストに反映できます。</p>
-  </details>
 
   <details>
     <summary>共有リストの更新・取り込み</summary>
@@ -448,7 +438,8 @@ async function readLink(){
   if(!res.name&&firstLine&&!/^https?:/.test(firstLine))res.name=firstLine.slice(0,80);
   lk=res;
   $('#lkName').value=res.name||'';
-  $('#lkInfo').innerHTML=res.lat!=null?(res.approx?'<span class="ok">住所から位置を推定しました</span>（100m ほどずれることがあります）':'<span class="ok">位置を取得できました</span>'):'<span class="ng">位置を取得できませんでした。</span>手入力で追加してください。';
+  $('#lkInfo').innerHTML=res.lat!=null?(res.approx?'<span class="ok">住所から位置を推定しました</span>（100m ほどずれることがあります）':'<span class="ok">位置を取得できました</span>'):'<span class="ng">位置を取得できませんでした。</span>座標を貼るか、その場にいるなら「今いる場所を使う」を押してください。';
+  $('#lkFix').hidden=res.lat!=null;$('#lkCoord').value='';
   $('#lkAdd').disabled=res.lat==null;
   $('#lkResult').hidden=false;$('#lkMsg').textContent='';
   if(!res.name)$('#lkName').focus();
@@ -483,14 +474,6 @@ $('#noCoordList').onchange=e=>{const k=e.target.dataset.fix;if(k==null)return;
   const s=local.added.find(x=>keyOf(x)===k);
   if(s){s.lat=c.lat;s.lng=c.lng}else local.fix[k]=c;
   saveLocal();render();toast('位置を設定しました')};
-$('#useHere').onclick=()=>locate(p=>{$('#fCoord').value=p.lat.toFixed(6)+', '+p.lng.toFixed(6);$('#status').textContent='';toast('現在地を入れました')});
-$('#addForm').onsubmit=e=>{e.preventDefault();
-  const name=$('#fName').value.trim();if(!name)return;
-  const raw=$('#fCoord').value.trim(),c=parseCoords(raw);
-  if(raw&&!c){toast('位置を読み取れませんでした（短縮URLは不可）');return}
-  const url=/^https?:\/\//.test(raw)?raw:'';
-  const [n]=addLocal([{name,note:$('#fNote').value.trim(),url,lat:c?c.lat:null,lng:c?c.lng:null,cat:$('#fCat').value}]);
-  if(n){e.target.reset();toast(name+' を追加しました')}else toast('同じ場所がもうリストにあります')};
 $('#importFile').onchange=async e=>{
   const list=[];for(const f of e.target.files){try{const t=await f.text();list.push(...(/\.csv$/i.test(f.name)?fromCSV(t):fromJSON(t)))}catch(err){toast(f.name+' を読めませんでした')}}
   e.target.value='';if(!list.length)return;
@@ -505,6 +488,9 @@ $('#lkPaste').onclick=async()=>{try{const t=await navigator.clipboard.readText()
 $('#lkRead').onclick=readLink;
 $('#lkUrl').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();readLink()}};
 $('#lkAdd').onclick=addFromLink;
+function setLkPos(c,msg){if(!lk)return;lk.lat=c.lat;lk.lng=c.lng;lk.approx=false;$('#lkInfo').innerHTML='<span class="ok">'+msg+'</span>';$('#lkFix').hidden=true;$('#lkAdd').disabled=false}
+$('#lkCoord').onchange=()=>{const c=parseCoords($('#lkCoord').value);if(c)setLkPos(c,'位置を設定しました');else toast('位置を読み取れませんでした（短縮URLは不可）')};
+$('#lkHere').onclick=()=>locate(p=>{setLkPos(p,'今いる場所を位置にしました');$('#status').textContent=''});
 $('#ghForm').onsubmit=async e=>{e.preventDefault();const t=$('#ghToken').value.trim();if(!t)return;
   const old=token;token=t;$('#ghState').textContent='確認中…';
   try{await ghGet();try{localStorage.setItem(TKEY,t)}catch(err){}$('#ghToken').value='';toast('書き込み設定を保存しました')}
@@ -512,7 +498,6 @@ $('#ghForm').onsubmit=async e=>{e.preventDefault();const t=$('#ghToken').value.t
   updateGhUi()};
 $('#ghForget').onclick=()=>{token=null;try{localStorage.removeItem(TKEY)}catch(e){}updateGhUi();toast('トークンを消しました')};
 updateGhUi();
-$('#fCat').innerHTML=CATS.map(c=>`<option${c==='観光'?' selected':''}>${c}</option>`).join('');
 $('#cats').onclick=e=>{const b=e.target.closest('.cat');if(!b)return;catFilter=b.dataset.c;render()};
 $('#list').onchange=e=>{const k=e.target.dataset.setcat;if(k==null)return;const c=e.target.value;
   const la=local.added.find(x=>keyOf(x)===k);
