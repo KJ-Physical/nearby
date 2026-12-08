@@ -453,7 +453,7 @@ async function readLink(){
   if(!res.name&&firstLine&&!/^https?:/.test(firstLine))res.name=firstLine.slice(0,80);
   lk=res;
   $('#lkName').value=res.name||'';
-  $('#lkInfo').innerHTML=res.lat!=null?(res.approx?'<span class="ok">住所から位置を推定しました</span>（数十m ずれることがあります）':'<span class="ok">位置を取得できました</span>'):'<span class="ng">位置を取得できませんでした。</span>手入力で追加してください。';
+  $('#lkInfo').innerHTML=res.lat!=null?(res.approx?'<span class="ok">住所から位置を推定しました</span>（100m ほどずれることがあります）':'<span class="ok">位置を取得できました</span>'):'<span class="ng">位置を取得できませんでした。</span>手入力で追加してください。';
   $('#lkAdd').disabled=res.lat==null;
   $('#lkResult').hidden=false;$('#lkMsg').textContent='';
   if(!res.name)$('#lkName').focus();
