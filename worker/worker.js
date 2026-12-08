@@ -43,6 +43,7 @@ function coordsFrom(text) {
   return null;
 }
 function nameFrom(u) {
+  if (!u.pathname.startsWith("/maps") && u.hostname !== "maps.google.com" && !u.hostname.startsWith("maps.google.")) return null;
   const m = u.pathname.match(/\/maps\/place\/([^/]+)/);
   if (m) return decodeURIComponent(m[1].replace(/\+/g, " "));
   const q = u.searchParams.get("q");
@@ -62,27 +63,26 @@ export default {
     try { u = new URL(target); } catch (e) { return json({ error: "URLが正しくありません" }, 400, origin); }
     if (!isGoogleMaps(u)) return json({ error: "Googleマップのリンクだけ使えます" }, 400, origin);
 
-    // 1) 短縮リンクのリダイレクトをたどる（最大6回）
-    let cur = u;
-    for (let i = 0; i < 6; i++) {
+    // 1) 短縮リンクの転送先をたどり、途中のURLから名前と座標を拾う（最大6回）
+    //    Googleはサーバーからのページ本体へのアクセスをブロックすることがあるので、URLだけで済ませるのが基本
+    let cur = u, name = nameFrom(u), c = coordsFrom(u.toString()), blocked = false;
+    for (let i = 0; i < 6 && !(c && name); i++) {
       const r = await fetch(cur.toString(), { redirect: "manual", headers: { "User-Agent": UA_PREVIEW } });
       const loc = r.headers.get("Location");
-      if (r.status >= 300 && r.status < 400 && loc) {
-        const next = new URL(loc, cur);
-        if (!isGoogleMaps(next) && !/(^|\.)google\.[a-z.]+$/.test(next.hostname)) break;
-        cur = next;
-        continue;
-      }
-      break;
+      if (!(r.status >= 300 && r.status < 400 && loc)) break;
+      const next = new URL(loc, cur);
+      if (next.pathname.startsWith("/sorry")) { blocked = true; break; }
+      if (!isGoogleMaps(next) && !/(^|\.)google\.[a-z.]+$/.test(next.hostname)) break;
+      cur = next;
+      name = name || nameFrom(cur);
+      c = c || coordsFrom(cur.toString());
     }
 
-    let name = nameFrom(cur);
-    let c = coordsFrom(cur.toString());
-
-    // 2) URLに座標がなければ、リンクプレビュー用のページから読む
-    if (!c || !name) {
+    // 2) まだ足りなければ、リンクプレビュー用のページから読む（ブロックされていなければ）
+    if ((!c || !name) && !blocked) {
       try {
         const r = await fetch(cur.toString(), { headers: { "User-Agent": UA_PREVIEW, "Accept-Language": "ja" } });
+        if (new URL(r.url).pathname.startsWith("/sorry")) throw 0;
         const html = (await r.text()).slice(0, 400000);
         if (!c) {
           const img = html.match(/<meta[^>]+(?:property="og:image"|itemprop="image")[^>]+content="([^"]+)"/);
@@ -95,6 +95,7 @@ export default {
       } catch (e) {}
     }
 
-    return json({ name, lat: c ? c.lat : null, lng: c ? c.lng : null, url: cur.toString() }, 200, origin);
+    const out = new URL(cur.toString());
+    return json({ name, lat: c ? c.lat : null, lng: c ? c.lng : null, url: out.pathname.startsWith("/sorry") ? u.toString() : out.toString() }, 200, origin);
   },
 };
