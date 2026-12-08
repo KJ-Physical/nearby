@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://*.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="近くリスト">
 <title>ふたりの近くリスト</title>
@@ -71,6 +72,10 @@ details[open] summary::after{transform:rotate(-135deg)}
 .lockbox{padding:40px 0 20px}
 .lockbox p{margin:0 0 10px}
 .lockbox .form{max-width:360px}
+.locbar{gap:8px}
+.locbar .sq{flex:none;width:52px;min-height:52px;padding:0;font-size:24px;line-height:1;font-weight:300}
+.result{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;display:grid;gap:8px}
+.ok{color:var(--accent)}.ng{color:#d70015}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -90,7 +95,7 @@ details[open] summary::after{transform:rotate(-135deg)}
 
   <div id="app">
 
-  <div class="locbar"><button class="primary" id="locate"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg>現在地から探す</button></div>
+  <div class="locbar"><button class="primary" id="locate"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg>現在地から探す</button><button class="sq" id="openLink" aria-label="リンクから追加" title="リンクから追加">＋</button></div>
   <div id="status">ボタンを押すと、近い順に並びます</div>
 
   <div class="chips" id="radius">
@@ -115,8 +120,23 @@ details[open] summary::after{transform:rotate(-135deg)}
     <div id="noCoordList"></div>
   </details>
 
-  <details class="more">
-    <summary>場所を追加</summary>
+  <details class="more" id="linkBox">
+    <summary>Googleマップのリンクから追加</summary>
+    <p class="muted">Googleマップで場所を開いて「共有」→「コピー」したリンクを貼り付けてください。</p>
+    <div class="row"><input id="lkUrl" placeholder="https://maps.app.goo.gl/…" inputmode="url"><button type="button" id="lkPaste" style="flex:0 0 auto">貼り付け</button></div>
+    <div class="row" style="margin-top:8px"><button class="primary" id="lkRead">読み取る</button></div>
+    <div class="result" id="lkResult" hidden>
+      <input id="lkName" placeholder="場所の名前">
+      <select id="lkCat"></select>
+      <input id="lkNote" placeholder="メモ（任意）">
+      <div class="muted" id="lkInfo"></div>
+      <button class="primary" id="lkAdd">共有リストに追加</button>
+    </div>
+    <p class="muted" id="lkMsg"></p>
+  </details>
+
+  <details>
+    <summary>手入力で追加</summary>
     <form class="form" id="addForm">
       <input id="fName" placeholder="場所の名前" required>
       <input id="fNote" placeholder="メモ（任意）">
@@ -127,7 +147,7 @@ details[open] summary::after{transform:rotate(-135deg)}
         <button type="submit" class="primary">追加する</button>
       </div>
     </form>
-    <p class="muted">追加した場所はまずこの端末だけに入ります。2人で共有するには共有リストを書き出して GitHub に上げてください。</p>
+    <p class="muted">手入力した場所はまずこの端末だけに入ります。上の緑の帯から共有リストに反映できます。</p>
   </details>
 
   <details>
@@ -137,6 +157,17 @@ details[open] summary::after{transform:rotate(-135deg)}
     <p class="muted" style="margin-top:14px">CSV（Google Takeout）や JSON を、この端末の追加分として読み込むこともできます。</p>
     <div class="row"><input type="file" id="importFile" accept=".csv,.json,text/csv,application/json" multiple></div>
     <div class="row" style="margin-top:10px"><button class="ghost" id="unhideBtn" hidden>非表示にした場所を元に戻す</button></div>
+  </details>
+
+  <details id="ghBox">
+    <summary>共有リストへの書き込み設定</summary>
+    <p class="muted">GitHub のトークン（github_pat_…）を入れると、この端末から共有リストを直接更新できます。トークンはこの端末の中だけに保存されます。</p>
+    <form class="form" id="ghForm">
+      <input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…">
+      <button type="submit">保存して確認</button>
+    </form>
+    <p class="muted" id="ghState"></p>
+    <div class="row"><button class="ghost" id="ghForget" hidden>この端末からトークンを消す</button></div>
   </details>
 
   <details id="passBox" hidden>
@@ -347,6 +378,101 @@ async function exportJSON(p){
   }
 }
 
+
+// --- GitHub 連携（共有リストを直接更新） ---
+const WORKER_URL='';            // Cloudflare Worker のURL（例: https://nearby-link.xxx.workers.dev）
+const GH_REPO='KJ-Physical/nearby', GH_PATH='spots.enc.json', TKEY='futari-gh';
+let token=null;try{token=localStorage.getItem(TKEY)}catch(e){}
+const ghHeaders=()=>({Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+function ghError(st){return st===401?'トークンが無効か、期限切れです':st===403||st===404?'このトークンには書き込み権限がありません':'GitHub との通信に失敗しました（'+st+'）'}
+async function ghGet(){
+  const r=await fetch(`https://api.github.com/repos/${GH_REPO}/contents/${GH_PATH}?ref=main&t=${Date.now()}`,{headers:ghHeaders(),cache:'no-store'});
+  if(!r.ok)throw ghError(r.status);
+  const j=await r.json();
+  return{box:JSON.parse(atob(j.content.replace(/\s/g,''))),sha:j.sha};
+}
+// 最新のリストを取り直してから変更を加えて保存する（同時に追加しても消えないよう、衝突したらやり直す）
+async function ghUpdate(mutate,message){
+  if(!token)throw'書き込み設定（トークン）がまだです';
+  if(!pass)throw'合言葉が必要です';
+  for(let i=0;i<3;i++){
+    const g=await ghGet();
+    const cur=(await decryptBox(g.box,pass)).filter(x=>x&&x.name).map(clean);
+    const next=mutate(cur);
+    const nb=await encryptBox(next,pass);
+    const r=await fetch(`https://api.github.com/repos/${GH_REPO}/contents/${GH_PATH}`,{method:'PUT',headers:{...ghHeaders(),'Content-Type':'application/json'},
+      body:JSON.stringify({message,content:btoa(JSON.stringify(nb)),sha:g.sha,branch:'main'})});
+    if(r.ok){box=nb;setShared(next);return next}
+    if(r.status!==409&&r.status!==422)throw ghError(r.status);
+  }
+  throw'ほかの更新と重なりました。もう一度試してください';
+}
+function applyLocal(list){
+  const out=list.filter(s=>!local.hidden.includes(keyOf(s))).map(s=>{const k=keyOf(s),f=local.fix[k],c=local.cat[k];
+    return{...s,...(f&&s.lat==null?{lat:f.lat,lng:f.lng}:{}),...(c?{cat:c}:{})}});
+  const keys=new Set(out.map(keyOf)),names=new Set(out.map(s=>s.name));
+  for(const a of local.added)if(!keys.has(keyOf(a))&&!names.has(a.name))out.push(clean(a));
+  return out;
+}
+async function pushLocal(){
+  const btn=$('#exportBtn2');btn.disabled=true;btn.textContent='反映中…';
+  try{await ghUpdate(applyLocal,'アプリから共有リストを更新');local={added:[],hidden:[],fix:{},cat:{}};saveLocal();render();toast('共有リストに反映しました')}
+  catch(e){toast(String(e))}
+  finally{btn.disabled=false;updateGhUi()}
+}
+function updateGhUi(){
+  const on=!!token;
+  $('#exportBtn2').textContent=on?'共有リストに反映':'共有リストを書き出す';
+  $('#ghForget').hidden=!on;
+  $('#ghState').textContent=on?'この端末は共有リストを直接更新できます。':'まだ設定されていません。';
+  $('#lkAdd').textContent=on?'共有リストに追加':'この端末に追加（共有には書き込み設定が必要）';
+}
+
+// --- リンクから追加 ---
+let lk=null;
+const pickUrl=t=>{const m=String(t||'').match(/https?:\/\/[^\s"'<>]+/);return m?m[0]:''};
+async function readLink(){
+  const raw=$('#lkUrl').value.trim(),url=pickUrl(raw);
+  $('#lkResult').hidden=true;$('#lkMsg').textContent='';
+  if(!url){$('#lkMsg').textContent='リンクが見つかりません';return}
+  // URLに座標が入っていればそのまま使う
+  let res=null;const c0=parseCoords(url);
+  if(c0)res={name:null,lat:c0.lat,lng:c0.lng,url};
+  if(!res||!res.name){
+    if(!WORKER_URL){if(!res){$('#lkMsg').textContent='短縮リンクの読み取りは準備中です';return}}
+    else{
+      $('#lkMsg').textContent='読み取り中…';
+      try{const r=await fetch(WORKER_URL+'?url='+encodeURIComponent(url));const j=await r.json();
+        if(!r.ok)throw j.error||'読み取りに失敗しました';
+        res={name:j.name||res?.name||null,lat:j.lat??res?.lat??null,lng:j.lng??res?.lng??null,url:j.url||url}}
+      catch(e){$('#lkMsg').textContent=typeof e==='string'?e:'読み取りに失敗しました（通信エラー）';if(!res)return}
+    }
+  }
+  // 共有テキストの1行目が名前のことが多い
+  const firstLine=raw.split('\n')[0].trim();
+  if(!res.name&&firstLine&&!/^https?:/.test(firstLine))res.name=firstLine.slice(0,80);
+  lk=res;
+  $('#lkName').value=res.name||'';
+  $('#lkInfo').innerHTML=res.lat!=null?'<span class="ok">位置を取得できました</span>':'<span class="ng">位置を取得できませんでした。</span>手入力で追加してください。';
+  $('#lkAdd').disabled=res.lat==null;
+  $('#lkResult').hidden=false;$('#lkMsg').textContent='';
+  if(!res.name)$('#lkName').focus();
+}
+async function addFromLink(){
+  if(!lk||lk.lat==null)return;
+  const name=$('#lkName').value.trim();if(!name){toast('名前を入れてください');return}
+  const item=clean({name,note:$('#lkNote').value.trim(),url:lk.url,lat:lk.lat,lng:lk.lng,cat:$('#lkCat').value});
+  const k=keyOf(item);
+  if(allSpots().some(s=>s.k===k||s.name===name)){toast('同じ場所がもうリストにあります');return}
+  const btn=$('#lkAdd');btn.disabled=true;
+  try{
+    if(token){btn.textContent='追加中…';await ghUpdate(list=>list.some(s=>keyOf(s)===k||s.name===name)?list:list.concat([item]),'場所を追加: '+name);toast(name+' を共有リストに追加しました')}
+    else{addLocal([item]);toast(name+' をこの端末に追加しました')}
+    $('#lkUrl').value='';$('#lkNote').value='';$('#lkResult').hidden=true;lk=null;
+  }catch(e){toast(String(e))}
+  finally{btn.disabled=false;updateGhUi()}
+}
+
 // --- イベント ---
 $('#locate').onclick=()=>locate();
 $('#radius').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;
@@ -374,7 +500,23 @@ $('#importFile').onchange=async e=>{
   const list=[];for(const f of e.target.files){try{const t=await f.text();list.push(...(/\.csv$/i.test(f.name)?fromCSV(t):fromJSON(t)))}catch(err){toast(f.name+' を読めませんでした')}}
   e.target.value='';if(!list.length)return;
   const [a,s]=addLocal(list);toast(`${a}件追加しました`+(s?`（すでにある${s}件は省略）`:''))};
-$('#exportBtn').onclick=$('#exportBtn2').onclick=()=>exportJSON();
+$('#exportBtn').onclick=()=>exportJSON();
+$('#exportBtn2').onclick=()=>token?pushLocal():exportJSON();
+$('#lkCat').innerHTML=CATS.map(c=>`<option${c==='観光'?' selected':''}>${c}</option>`).join('');
+$('#openLink').onclick=async()=>{const d=$('#linkBox');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});
+  try{const t=await navigator.clipboard.readText();if(pickUrl(t)&&/goo\.gl|google\./.test(t)){$('#lkUrl').value=t;readLink()}}catch(e){}
+  if(!$('#lkUrl').value)$('#lkUrl').focus()};
+$('#lkPaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();$('#lkUrl').value=t;if(pickUrl(t))readLink()}catch(e){toast('貼り付けできませんでした。入力欄に長押しで貼り付けてください');$('#lkUrl').focus()}};
+$('#lkRead').onclick=readLink;
+$('#lkUrl').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();readLink()}};
+$('#lkAdd').onclick=addFromLink;
+$('#ghForm').onsubmit=async e=>{e.preventDefault();const t=$('#ghToken').value.trim();if(!t)return;
+  const old=token;token=t;$('#ghState').textContent='確認中…';
+  try{await ghGet();try{localStorage.setItem(TKEY,t)}catch(err){}$('#ghToken').value='';toast('書き込み設定を保存しました')}
+  catch(err){token=old;$('#ghState').textContent=String(err);return}
+  updateGhUi()};
+$('#ghForget').onclick=()=>{token=null;try{localStorage.removeItem(TKEY)}catch(e){}updateGhUi();toast('トークンを消しました')};
+updateGhUi();
 $('#fCat').innerHTML=CATS.map(c=>`<option${c==='観光'?' selected':''}>${c}</option>`).join('');
 $('#cats').onclick=e=>{const b=e.target.closest('.cat');if(!b)return;catFilter=b.dataset.c;render()};
 $('#list').onchange=e=>{const k=e.target.dataset.setcat;if(k==null)return;const c=e.target.value;
@@ -407,8 +549,10 @@ async function tryUnlock(p){
 function showLock(){$('#app').hidden=true;$('#lock').hidden=false;$('#summary').textContent='';setTimeout(()=>$('#pass').focus(),50)}
 async function start(){
   loadLocal();
-  try{const r=await fetch('spots.enc.json?t='+Date.now(),{cache:'no-store'});
-    if(r.ok){box=await r.json();mode='enc';$('#passBox').hidden=false;
+  try{let bx=null;
+    if(token){try{bx=(await ghGet()).box}catch(e){}}
+    if(!bx){const r=await fetch('spots.enc.json?t='+Date.now(),{cache:'no-store'});if(r.ok)bx=await r.json()}
+    if(bx){box=bx;mode='enc';$('#passBox').hidden=false;
       if(!(crypto&&crypto.subtle)){$('#summary').textContent='このブラウザでは暗号化リストを開けません（https で開いてください）';$('#app').hidden=true;return}
       let p=null;try{p=localStorage.getItem(PKEY)}catch(e){}
       if(!(await tryUnlock(p)))showLock();
