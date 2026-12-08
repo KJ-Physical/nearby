@@ -89,6 +89,10 @@ details[open] summary::after{transform:rotate(-135deg)}
 .tabs small{font-weight:400;margin-left:4px}
 #search{width:100%;margin:0 0 12px}
 .visited{font-size:13px;color:var(--accent);margin:2px 0 0}
+.vrow{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.vrow input{font-size:14px;padding:6px 10px;min-height:36px;border-radius:8px}
+.vrow .vdate{flex:0 0 auto;color:var(--accent);font-weight:600}
+.vrow .vnote{flex:1 1 140px}
 .vform{display:grid;gap:6px;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px}
 .vform .row>*{flex:1 1 120px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -286,12 +290,15 @@ function render(){
         <div class="dist">${s.d!=null?`<b>${fmtDist(s.d)}</b><small>${bearing(here,s)}${fmtWalk(s.d)?'<br>'+fmtWalk(s.d):''}</small>`:'<small>現在地<br>未取得</small>'}</div>
         <div>
           <h3>${esc(s.name)}<select class="catsel" data-setcat="${esc(s.k)}" aria-label="カテゴリ">${CATS.map(c=>`<option${c===s.cat?' selected':''}>${c}</option>`).join('')}</select>${s.src==='local'?'<span class="tag">この端末</span>':''}</h3>
-          ${s.visited?`<div class="visited">${fmtDate(s.visited)} に行った${s.vnote?'　'+esc(s.vnote):''}</div>`:''}
+          ${s.visited?`<div class="vrow">
+            <input type="date" class="vdate" data-vk="${esc(s.k)}" value="${s.visited}" max="${todayStr()}" aria-label="行った日">
+            <input class="vnote" data-vk="${esc(s.k)}" value="${esc(s.vnote)}" placeholder="ひとこと" aria-label="ひとこと">
+          </div>`:''}
           ${s.note?`<div class="note">${esc(s.note)}</div>`:''}
           <div class="acts">
-            <a class="go" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">ルート</a>
+            <a class="go" href="https://www.google.com/maps/dir/?api=1${hereLabel&&here?`&origin=${here.lat},${here.lng}`:''}&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">ルート</a>
             <a href="${esc(mapLink(s))}" target="_blank" rel="noopener">詳細</a>
-            ${s.visited?`<button data-visit="${esc(s.k)}">編集</button><button data-unvisit="${esc(s.k)}">行きたいに戻す</button>`
+            ${s.visited?`<button data-unvisit="${esc(s.k)}">行きたいに戻す</button>`
               :`<button data-visit="${esc(s.k)}">行った</button><button data-del="${esc(s.k)}">${s.src==='local'||token?'削除':'非表示'}</button>`}
           </div>
           ${openVisit===s.k?`<div class="vform">
@@ -525,10 +532,10 @@ $('#lkRead').onclick=readLink;
 $('#lkUrl').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();readLink()}};
 $('#lkAdd').onclick=addFromLink;
 // 行った
-function saveVisit(k,visited,vnote,btn){
+function saveVisit(k,visited,vnote,btn,msg){
   const la=local.added.find(x=>keyOf(x)===k);
   const s=allSpots().find(x=>x.k===k);const name=s?s.name:'';
-  const done=()=>{openVisit=null;render();toast(visited?`${name} を「行った」にしました`:`${name} を「行きたい」に戻しました`)};
+  const done=()=>{openVisit=null;render();toast(msg||(visited?`${name} を「行った」にしました`:`${name} を「行きたい」に戻しました`))};
   if(la){la.visited=visited;la.vnote=vnote;saveLocal();done();return}
   if(token){if(btn)btn.disabled=true;
     ghUpdate(list=>list.map(x=>keyOf(x)===k?{...x,visited,vnote}:x),(visited?'行った: ':'行きたいに戻す: ')+name).then(done).catch(err=>{toast(String(err));render()});return}
@@ -542,6 +549,12 @@ $('#list').addEventListener('click',e=>{const t=e.target;
     if(!t.dataset.armed){t.dataset.armed='1';t.textContent='もう一度押す';setTimeout(()=>{if(t.isConnected){delete t.dataset.armed;t.textContent='行きたいに戻す'}},3000);return}
     saveVisit(t.dataset.unvisit,'','',t)}
 });
+$('#list').addEventListener('change',e=>{const t=e.target,k=t.dataset.vk;if(k==null)return;
+  const s=allSpots().find(x=>x.k===k);if(!s)return;
+  const d=t.classList.contains('vdate')?(t.value||s.visited):s.visited;
+  const n=t.classList.contains('vnote')?t.value.trim():s.vnote;
+  if(d===s.visited&&n===s.vnote)return;
+  saveVisit(k,d,n,null,'更新しました')});
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;openVisit=null;render()};
 $('#search').oninput=e=>{query=e.target.value;render()};
 // 地点を指定して探す
