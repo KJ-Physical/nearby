@@ -3,91 +3,88 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="近くリスト">
 <title>ふたりの近くリスト</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;
-  --bg:#ffffff;--card:#ffffff;--ink:#4a3f43;--sub:#a3979b;--line:#f3e9ec;
-  --accent:#ff8fa3;--accent-d:#f07890;--accent2:#fff1f4;--local:#eaf7f0;--local-ink:#5a9c78;
-  --shadow:0 4px 18px rgba(240,120,144,.10),0 1px 3px rgba(74,63,67,.05)}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b0b0c);--card:light-dark(#ffffff,#141416);--ink:light-dark(#111111,#ededed);
+  --sub:light-dark(#6e6e73,#8e8e93);--line:light-dark(#e5e5ea,#2a2a2e);--soft:light-dark(#f5f5f7,#1c1c1f);
+  --accent:light-dark(#14804a,#34c47c);--on-accent:light-dark(#ffffff,#05140c);--local:light-dark(#eaf5ef,#10261a)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Segoe UI",sans-serif;
   padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-tap-highlight-color:transparent}
-main{max-width:560px;margin:0 auto;padding:20px 18px 40px}
-header{display:flex;align-items:center;gap:10px;margin:10px 0 2px}
-header svg{flex:none}
-h1{font-size:22px;font-weight:700;margin:0;letter-spacing:.02em}
-#summary{margin:2px 0 0 46px}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:20px;font-weight:700;margin:8px 0 0;letter-spacing:.01em}
+#summary{margin:2px 0 0}
 .muted{color:var(--sub);font-size:14px}
-button,select,input{font:inherit;font-size:16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px}
-input{border-radius:14px}
-input:focus{border-color:var(--accent)}
-button{cursor:pointer;min-height:44px;transition:transform .12s ease}
-button:active{transform:scale(.97)}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;box-shadow:0 6px 16px rgba(255,143,163,.35)}
+button,select,input{font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px}
+input:focus{border-color:var(--accent);outline:none}
+button{cursor:pointer;min-height:44px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
 button.ghost{background:transparent}
-button:focus-visible,input:focus-visible{outline:3px solid #ffd3dc;outline-offset:2px}
-.locbar{display:flex;margin:22px 0 8px}
-.locbar .primary{flex:1;font-size:17px;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px}
-#status{font-size:13px;color:var(--sub);margin:4px 4px 14px;min-height:1.4em;text-align:center}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;justify-content:center}
-.chip{padding:5px 14px;min-height:36px;font-size:14px;color:var(--sub)}
-.chip.on{background:var(--accent2);color:var(--accent-d);border-color:#ffd3dc;font-weight:700}
-.spot{background:var(--card);border-radius:22px;padding:14px;margin-bottom:12px;display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center;box-shadow:var(--shadow)}
-.dist{text-align:center;background:var(--accent2);border-radius:18px;padding:10px 4px;line-height:1.25}
-.dist b{display:block;font-size:18px;color:var(--accent-d)}
-.dist small{font-size:11px;color:var(--sub)}
-.spot h3{margin:0;font-size:16px;font-weight:700;overflow-wrap:anywhere}
-.tag{display:inline-block;font-size:11px;font-weight:500;background:var(--local);color:var(--local-ink);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
-.spot .note{font-size:13px;color:var(--sub);margin:2px 0 4px;overflow-wrap:anywhere}
-.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.acts a,.acts button{font-size:13px;padding:5px 12px;min-height:34px;border-radius:999px;text-decoration:none;border:1.5px solid var(--line);color:var(--sub);background:transparent;display:inline-flex;align-items:center}
-.acts a.go{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.locbar{display:flex;margin:20px 0 6px}
+.locbar .primary{flex:1;font-size:16px;min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px}
+#status{font-size:13px;color:var(--sub);margin:2px 0 14px;min-height:1.4em}
+.chips{display:flex;gap:0;margin-bottom:14px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.chip{flex:1;border:0;border-radius:0;padding:6px 0;min-height:36px;font-size:13px;color:var(--sub);background:transparent}
+.chip+.chip{border-left:1px solid var(--line)}
+.chip.on{background:var(--ink);color:var(--bg);font-weight:700}
+#list{border-top:1px solid var(--line)}
+.spot{padding:14px 2px;display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:start;border-bottom:1px solid var(--line)}
+.dist{line-height:1.25;padding-top:2px}
+.dist b{display:block;font-size:17px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.dist small{font-size:12px;color:var(--sub)}
+.spot h3{margin:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:11px;font-weight:500;background:var(--local);color:var(--accent);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.spot .note{font-size:13px;color:var(--sub);margin:2px 0 0;overflow-wrap:anywhere}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.acts a,.acts button{font-size:13px;padding:5px 12px;min-height:34px;border-radius:8px;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:transparent;display:inline-flex;align-items:center}
+.acts a.go{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+.acts button{color:var(--sub)}
 .empty{text-align:center;padding:36px 12px;color:var(--sub);font-size:14px}
-details{background:var(--card);border-radius:20px;padding:14px 16px;margin:12px 0;border:1.5px solid var(--line)}
-summary{font-weight:500;cursor:pointer;min-height:28px;color:var(--ink);list-style:none;display:flex;align-items:center;gap:8px}
+details{border-bottom:1px solid var(--line);padding:14px 2px;margin:0}
+details.more{margin-top:28px;border-top:1px solid var(--line)}
+summary{font-weight:600;font-size:15px;cursor:pointer;min-height:24px;list-style:none;display:flex;align-items:center}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(45deg);transition:transform .15s}
+summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.5px solid var(--sub);border-bottom:1.5px solid var(--sub);transform:rotate(45deg);transition:transform .15s}
 details[open] summary::after{transform:rotate(-135deg)}
+#noCoordBox{margin-top:10px}
 .form{display:grid;gap:8px;margin-top:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 140px}
-.banner{background:var(--local);color:var(--local-ink);border-radius:18px;padding:12px 14px;font-size:13px;margin:0 0 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.banner{background:var(--local);border-radius:10px;padding:10px 12px;font-size:13px;margin:0 0 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .banner span{flex:1 1 200px}
-.banner button{font-size:13px;min-height:36px;border-color:#cfeadb;color:var(--local-ink);background:#fff}
-.nocoord{display:grid;gap:6px;padding:10px 0;border-top:1.5px solid var(--line)}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.banner button{font-size:13px;min-height:36px;color:var(--accent);border-color:var(--accent);background:transparent}
+.nocoord{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.show{opacity:1}
-.lockbox{text-align:center;padding:28px 8px;margin:16px 0}
+.lockbox{padding:40px 0 20px}
 .lockbox p{margin:0 0 10px}
-.lockbox .form{max-width:320px;margin:16px auto 10px}
-.lockbox input{text-align:center}
-.more{margin-top:24px}
+.lockbox .form{max-width:360px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <header><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#fff1f4"/><path d="M18 26.5c-.4 0-.8-.1-1.1-.4C13 22.9 10 20.3 10 16.9c0-2.4 1.8-4.2 4.1-4.2 1.5 0 2.9.8 3.9 2 1-1.2 2.4-2 3.9-2 2.3 0 4.1 1.8 4.1 4.2 0 3.4-3 6-6.9 9.2-.3.3-.7.4-1.1.4z" fill="#ff8fa3"/></svg><h1>ふたりの近くリスト</h1></header>
+  <h1>ふたりの近くリスト</h1>
   <div class="muted" id="summary">リストを読み込み中…</div>
 
   <section id="lock" class="lockbox" hidden>
-    <p>合言葉を入れてね</p>
+    <p>合言葉を入力してください</p>
     <form class="form" id="lockForm">
       <input id="pass" type="password" autocomplete="current-password" placeholder="合言葉" required>
-      <button type="submit" class="primary" id="unlockBtn">ひらく</button>
+      <button type="submit" class="primary" id="unlockBtn">開く</button>
     </form>
     <p class="muted" id="lockMsg">一度開けば、この端末では次から入力不要です。</p>
   </section>
 
   <div id="app">
 
-  <div class="locbar"><button class="primary" id="locate"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="#fff"/></svg>近くを探す</button></div>
+  <div class="locbar"><button class="primary" id="locate"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg>現在地から探す</button></div>
   <div id="status">ボタンを押すと、近い順に並びます</div>
 
   <div class="chips" id="radius">
@@ -212,7 +209,7 @@ function render(){
   const spots=allSpots();
   const located=spots.filter(s=>s.lat!=null), missing=spots.filter(s=>s.lat==null);
   const nLocal=spots.filter(s=>s.src==='local').length;
-  $('#summary').textContent=sharedOk?`${shared.length}か所`+(nLocal?`＋この端末だけ ${nLocal}か所`:'')+(local.hidden.length?`（非表示 ${local.hidden.length}件）`:'')
+  $('#summary').textContent=sharedOk?`${shared.length}件`+(nLocal?`＋この端末だけ ${nLocal}件`:'')+(local.hidden.length?`（非表示 ${local.hidden.length}件）`:'')
     :`共有リスト（spots.json）を読み込めませんでした`+(nLocal?`。この端末の ${nLocal}件だけ表示中`:'');
   const pending=nLocal+local.hidden.length+Object.keys(local.fix).length;
   $('#localBanner').hidden=!(sharedOk&&pending);
@@ -366,7 +363,7 @@ $('#exportBtn').onclick=$('#exportBtn2').onclick=()=>exportJSON();
 $('#lockForm').onsubmit=async e=>{e.preventDefault();
   const btn=$('#unlockBtn');btn.disabled=true;btn.textContent='確認中…';
   const ok=await tryUnlock($('#pass').value);
-  btn.disabled=false;btn.textContent='ひらく';
+  btn.disabled=false;btn.textContent='開く';
   if(!ok){$('#lockMsg').textContent='合言葉が違うようです。もう一度入力してください。';$('#pass').select()}};
 $('#newPassForm').onsubmit=async e=>{e.preventDefault();
   const a=$('#newPass').value,b=$('#newPass2').value;
