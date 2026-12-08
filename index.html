@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8505b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="近くリスト">
+<title>ふたりの近くリスト</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbf7f4,#18141a);--card:light-dark(#ffffff,#241e27);--ink:light-dark(#1f1a1d,#f3edf0);
+  --sub:light-dark(#6b6166,#b3a8ae);--line:light-dark(#ece4e0,#382f3b);--accent:#e8505b;--accent2:light-dark(#fde7e8,#3a2428);--local:light-dark(#e9f4ee,#1f3229)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:8px 0 2px}
+.muted{color:var(--sub);font-size:14px}
+button,select,input{font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 12px}
+button{cursor:pointer;min-height:44px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button.ghost{background:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.locbar{display:flex;margin:14px 0 6px}
+.locbar .primary{flex:1;font-size:18px;min-height:54px}
+#status{font-size:14px;color:var(--sub);margin:4px 0 12px;min-height:1.4em}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border-radius:999px;padding:6px 14px;min-height:38px;font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.spot{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;display:grid;grid-template-columns:68px 1fr;gap:12px;align-items:center}
+.dist{text-align:center;background:var(--accent2);border-radius:12px;padding:8px 4px;line-height:1.2}
+.dist b{display:block;font-size:19px;color:var(--accent)}
+.dist small{font-size:12px;color:var(--sub)}
+.spot h3{margin:0;font-size:17px;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:12px;font-weight:400;background:var(--local);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.spot .note{font-size:14px;color:var(--sub);margin:2px 0 6px;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.acts a,.acts button{font-size:14px;padding:6px 12px;min-height:36px;border-radius:10px;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:transparent;display:inline-flex;align-items:center}
+.acts a.go{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+.empty{text-align:center;padding:28px 12px;color:var(--sub)}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0}
+summary{font-weight:700;cursor:pointer;min-height:28px}
+.form{display:grid;gap:8px;margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 140px}
+.banner{background:var(--local);border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.banner span{flex:1 1 220px}
+.nocoord{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+.lockbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
+.lockbox p{margin:0 0 8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>ふたりの近くリスト</h1>
+  <div class="muted" id="summary">リストを読み込み中…</div>
+
+  <section id="lock" class="lockbox" hidden>
+    <p>🔒 このリストは合言葉で保護されています。</p>
+    <form class="form" id="lockForm">
+      <input id="pass" type="password" autocomplete="current-password" placeholder="合言葉" required>
+      <button type="submit" class="primary" id="unlockBtn">開く</button>
+    </form>
+    <p class="muted" id="lockMsg">一度開けば、この端末では次から入力不要です。</p>
+  </section>
+
+  <div id="app">
+
+  <div class="locbar"><button class="primary" id="locate">📍 現在地から探す</button></div>
+  <div id="status">「現在地から探す」を押すと、近い順に並びます。</div>
+
+  <div class="chips" id="radius">
+    <button class="chip" data-r="1000">1km</button>
+    <button class="chip on" data-r="3000">3km</button>
+    <button class="chip" data-r="10000">10km</button>
+    <button class="chip" data-r="50000">50km</button>
+    <button class="chip" data-r="0">すべて</button>
+  </div>
+
+  <div id="localBanner" class="banner" hidden>
+    <span id="localText"></span>
+    <button class="ghost" id="exportBtn2">共有リストを書き出す</button>
+  </div>
+
+  <div id="list"></div>
+
+  <details id="noCoordBox" hidden>
+    <summary id="noCoordTitle">位置がわからない場所</summary>
+    <p class="muted">「Googleマップで開く」で場所を開き、読み込みが終わった後のURLを貼ると位置が入ります。座標（例: 35.6852, 139.7101）でもOKです。</p>
+    <div id="noCoordList"></div>
+  </details>
+
+  <details>
+    <summary>＋ 場所を追加</summary>
+    <form class="form" id="addForm">
+      <input id="fName" placeholder="場所の名前" required>
+      <input id="fNote" placeholder="メモ（任意）">
+      <input id="fCoord" placeholder="GoogleマップのURL か 座標">
+      <div class="row">
+        <button type="button" id="useHere">今いる場所を使う</button>
+        <button type="submit" class="primary">追加する</button>
+      </div>
+    </form>
+    <p class="muted">追加した場所はまずこの端末だけに入ります。2人で共有するには共有リストを書き出して GitHub に上げてください。</p>
+  </details>
+
+  <details>
+    <summary>⇅ 共有リストの更新・取り込み</summary>
+    <p class="muted">共有リストは、このページと同じ場所にある <span class="fname">spots.enc.json</span>（合言葉で暗号化済み）です。この端末で追加・非表示にした分を反映したファイルを書き出して GitHub のものと差し替えると、2人とも次に開いたときに新しいリストになります。</p>
+    <div class="row"><button id="exportBtn">共有リストを書き出す</button></div>
+    <p class="muted" style="margin-top:14px">CSV（Google Takeout）や JSON を、この端末の追加分として読み込むこともできます。</p>
+    <div class="row"><input type="file" id="importFile" accept=".csv,.json,text/csv,application/json" multiple></div>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="unhideBtn" hidden>非表示にした場所を元に戻す</button></div>
+  </details>
+
+  <details id="passBox" hidden>
+    <summary>🔒 合言葉</summary>
+    <form class="form" id="newPassForm">
+      <input id="newPass" type="password" autocomplete="new-password" placeholder="新しい合言葉（8文字以上）" minlength="8" required>
+      <input id="newPass2" type="password" autocomplete="new-password" placeholder="もう一度" required>
+      <button type="submit">合言葉を変えて書き出す</button>
+    </form>
+    <p class="muted">新しい合言葉で暗号化したファイルを書き出します。GitHub のファイルと差し替えると、相手も新しい合言葉が必要になります。</p>
+    <div class="row"><button class="ghost" id="forgetBtn">この端末から合言葉を消す</button></div>
+  </details>
+
+  <details>
+    <summary>位置情報がうまく取れないとき</summary>
+    <form class="form" id="manualLoc">
+      <input id="mLoc" placeholder="今いる場所の座標（例: 35.6896, 139.7006）">
+      <button type="submit">この場所を現在地にする</button>
+    </form>
+  </details>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const LKEY='futari-local-v2';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let shared=[], sharedOk=false, here=null, radius=3000;
+let local={added:[],hidden:[],fix:{}};
+
+function loadLocal(){
+  try{const v=JSON.parse(localStorage.getItem(LKEY));
+    if(v&&Array.isArray(v.added))local={added:v.added,hidden:Array.isArray(v.hidden)?v.hidden:[],fix:v.fix&&typeof v.fix==='object'?v.fix:{}}}catch(e){}
+}
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(local))}catch(e){toast('この端末に保存できませんでした')}}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2400)}
+
+// 場所を見分けるキー：GoogleマップのURLにある場所ID、なければ名前
+const keyOf=s=>{const m=String(s.url||'').match(/1s(0x[0-9a-f]+:0x[0-9a-f]+)/i);return m?m[1].toLowerCase():'n:'+s.name};
+const clean=x=>({name:String(x.name).trim(),note:String(x.note||''),url:String(x.url||''),
+  lat:typeof x.lat==='number'&&isFinite(x.lat)?x.lat:null,lng:typeof x.lng==='number'&&isFinite(x.lng)?x.lng:null});
+
+function allSpots(){
+  const sk=new Set(shared.map(keyOf)),sn=new Set(shared.map(s=>s.name));
+  const a=shared.map(s=>({...s,k:keyOf(s),src:'shared'})).filter(s=>!local.hidden.includes(s.k));
+  const b=local.added.filter(s=>!sk.has(keyOf(s))&&!sn.has(s.name)).map(s=>({...s,k:keyOf(s),src:'local'}));
+  return a.concat(b).map(s=>{const f=local.fix[s.k];return f&&s.lat==null?{...s,lat:f.lat,lng:f.lng}:s});
+}
+
+function parseCoords(text){
+  if(!text)return null;
+  let s=String(text);try{s=decodeURIComponent(s)}catch(e){}
+  const pats=[/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,/[?&](?:q|query|ll|destination|center)=(-?\d+\.\d+),\s*\+?(-?\d+\.\d+)/,
+    /\/search\/(-?\d+\.\d+),\s*\+?(-?\d+\.\d+)/,/@(-?\d+\.\d+),(-?\d+\.\d+)/,/^\s*(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)\s*$/];
+  for(const p of pats){const m=s.match(p);if(m){const lat=+m[1],lng=+m[2];
+    if(Math.abs(lat)<=90&&Math.abs(lng)<=180&&!(lat===0&&lng===0))return{lat,lng}}}
+  return null;
+}
+function haversine(a,b){
+  const R=6371000,r=x=>x*Math.PI/180,dLat=r(b.lat-a.lat),dLng=r(b.lng-a.lng);
+  const h=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function bearing(a,b){
+  const r=x=>x*Math.PI/180;
+  const y=Math.sin(r(b.lng-a.lng))*Math.cos(r(b.lat));
+  const x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lng-a.lng));
+  return['北','北東','東','南東','南','南西','西','北西'][Math.round(((Math.atan2(y,x)*180/Math.PI+360)%360)/45)%8];
+}
+const fmtDist=m=>m<1000?Math.round(m/10)*10+'m':(m/1000).toFixed(m<10000?1:0)+'km';
+const fmtWalk=m=>{const min=Math.max(1,Math.round(m/80));return min<=60?'徒歩'+min+'分':''};
+const mapLink=s=>/^https:\/\/(www\.)?google\.[a-z.]+\/maps\//.test(s.url||'')?s.url:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.name);
+
+function render(){
+  const spots=allSpots();
+  const located=spots.filter(s=>s.lat!=null), missing=spots.filter(s=>s.lat==null);
+  const nLocal=spots.filter(s=>s.src==='local').length;
+  $('#summary').textContent=sharedOk?`${mode==='enc'?'🔒 ':''}共有リスト ${shared.length}件`+(nLocal?`＋この端末だけ ${nLocal}件`:'')+(local.hidden.length?`（非表示 ${local.hidden.length}件）`:'')
+    :`共有リスト（spots.json）を読み込めませんでした`+(nLocal?`。この端末の ${nLocal}件だけ表示中`:'');
+  const pending=nLocal+local.hidden.length+Object.keys(local.fix).length;
+  $('#localBanner').hidden=!(sharedOk&&pending);
+  $('#localText').textContent=`この端末だけの変更が ${pending}件あります。共有リストを書き出して GitHub に上げると2人で共有できます。`;
+  $('#unhideBtn').hidden=!local.hidden.length;
+
+  let items=located.map(s=>({...s,d:here?haversine(here,s):null}));
+  if(here){items.sort((a,b)=>a.d-b.d);if(radius)items=items.filter(s=>s.d<=radius)}
+  else items.sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+  $('#list').innerHTML=!items.length
+    ?`<div class="empty">${here?`${fmtDist(radius)}以内に行きたい場所はありません。<br>範囲を広げてみてください。`:'まだ場所がありません。'}</div>`
+    :items.map(s=>`
+      <div class="spot">
+        <div class="dist">${s.d!=null?`<b>${fmtDist(s.d)}</b><small>${bearing(here,s)}${fmtWalk(s.d)?'<br>'+fmtWalk(s.d):''}</small>`:'<small>現在地<br>未取得</small>'}</div>
+        <div>
+          <h3>${esc(s.name)}${s.src==='local'?'<span class="tag">この端末</span>':''}</h3>
+          ${s.note?`<div class="note">${esc(s.note)}</div>`:''}
+          <div class="acts">
+            <a class="go" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">ルート</a>
+            <a href="${esc(mapLink(s))}" target="_blank" rel="noopener">詳細</a>
+            <button data-del="${esc(s.k)}">${s.src==='local'?'削除':'非表示'}</button>
+          </div>
+        </div>
+      </div>`).join('');
+  $('#noCoordBox').hidden=!missing.length;
+  $('#noCoordTitle').textContent=`位置がわからない場所（${missing.length}件）`;
+  $('#noCoordList').innerHTML=missing.map(s=>`
+    <div class="nocoord">
+      <b>${esc(s.name)}</b>
+      <div class="row">
+        <input data-fix="${esc(s.k)}" placeholder="URLか座標を貼る">
+        <a class="muted" href="${esc(mapLink(s))}" target="_blank" rel="noopener" style="flex:0 0 auto">Googleマップで開く</a>
+      </div>
+    </div>`).join('');
+}
+
+function setHere(pos,label){here=pos;$('#status').textContent=label;render()}
+function locate(then){
+  if(!navigator.geolocation){$('#status').textContent='このブラウザでは位置情報が使えません。';return}
+  $('#status').textContent='現在地を取得中…';
+  navigator.geolocation.getCurrentPosition(
+    p=>{const pos={lat:p.coords.latitude,lng:p.coords.longitude},t=new Date();
+      then?then(pos):setHere(pos,`現在地を取得しました（${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}・誤差 約${Math.round(p.coords.accuracy)}m）`)},
+    e=>{$('#status').textContent=e.code===1?'位置情報の利用が許可されていません。ブラウザ（スマホならOSの設定も）で許可してください。':'現在地を取得できませんでした。もう一度試してください。'},
+    {enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+}
+
+// --- 取り込み（この端末の追加分として） ---
+function parseCSV(text){
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===','){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}
+    else f+=c}
+  if(f||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+function fromCSV(text){
+  const rows=parseCSV(text.replace(/^﻿/,''));
+  let hi=rows.findIndex(r=>r.some(x=>['title','タイトル','name','名前'].includes(x.trim().toLowerCase())));if(hi<0)hi=0;
+  const h=(rows[hi]||[]).map(x=>x.trim().toLowerCase()),idx=(n,d)=>{const i=h.findIndex(x=>n.includes(x));return i<0?d:i};
+  const ti=idx(['title','タイトル','name','名前'],0),ni=idx(['note','メモ'],1),ui=idx(['url'],2);
+  return rows.slice(hi+1).filter(r=>(r[ti]||'').trim()).map(r=>{const c=parseCoords(r[ui]);
+    return{name:r[ti].trim(),note:r[ni]||'',url:(r[ui]||'').trim(),lat:c?c.lat:null,lng:c?c.lng:null}});
+}
+function fromJSON(text){
+  const d=JSON.parse(text);
+  if(Array.isArray(d))return d.filter(x=>x&&x.name).map(clean);
+  if(d&&Array.isArray(d.features))return d.features.map(f=>{const p=f.properties||{},g=f.geometry&&f.geometry.coordinates;
+    const ok=g&&g.length>=2&&!(g[0]===0&&g[1]===0);
+    return{name:String(p.Title||p.title||p.name||(p.location&&p.location.name)||'名前なし'),note:'',url:String(p.google_maps_url||''),lat:ok?+g[1]:null,lng:ok?+g[0]:null}});
+  throw new Error();
+}
+function addLocal(list){
+  let added=0,skipped=0;const cur=allSpots(),keys=new Set(cur.map(s=>s.k)),names=new Set(cur.map(s=>s.name));
+  for(const s of list){const k=keyOf(s);
+    if(keys.has(k)||names.has(s.name)){skipped++;continue}
+    local.hidden=local.hidden.filter(h=>h!==k);
+    local.added.push(clean(s));keys.add(k);names.add(s.name);added++}
+  saveLocal();render();return[added,skipped];
+}
+
+// --- 暗号化（AES-GCM、鍵は合言葉から PBKDF2-SHA256 で作る） ---
+const PKEY='futari-pass';
+let mode='plain', box=null, pass=null;
+const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(p,salt,iter){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function decryptBox(bx,p){
+  const key=await deriveKey(p,unb64(bx.salt),bx.iter);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(bx.iv)},key,unb64(bx.data));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function encryptBox(obj,p){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iter=310000;
+  const key=await deriveKey(p,salt,iter);
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj)));
+  return{v:1,kdf:'PBKDF2-SHA256',iter,salt:b64(salt),iv:b64(iv),data:b64(ct)};
+}
+
+// --- 書き出し ---
+function download(text,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+async function exportJSON(p){
+  const data=allSpots().map(({name,note,url,lat,lng})=>({name,note,url,lat,lng}));
+  const usePass=p||pass;
+  if(mode==='enc'||p){
+    if(!usePass){toast('合言葉が必要です');return}
+    download(JSON.stringify(await encryptBox(data,usePass)),'spots.enc.json');
+    toast(`${data.length}件を spots.enc.json（暗号化済み）に書き出しました`);
+  }else{
+    download(JSON.stringify(data,null,1),'spots.json');
+    toast(`${data.length}件を spots.json に書き出しました`);
+  }
+}
+
+// --- イベント ---
+$('#locate').onclick=()=>locate();
+$('#radius').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;
+  radius=+b.dataset.r;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));render()};
+$('#list').onclick=e=>{const k=e.target.dataset.del;if(k==null)return;
+  if(!e.target.dataset.armed){e.target.dataset.armed='1';const t=e.target.textContent;e.target.textContent='もう一度押す';
+    setTimeout(()=>{if(e.target.isConnected){delete e.target.dataset.armed;e.target.textContent=t}},3000);return}
+  const s=allSpots().find(x=>x.k===k);if(!s)return;
+  if(s.src==='local')local.added=local.added.filter(x=>keyOf(x)!==k);else local.hidden.push(k);
+  saveLocal();render();toast(s.src==='local'?'削除しました':'この端末で非表示にしました')};
+$('#noCoordList').onchange=e=>{const k=e.target.dataset.fix;if(k==null)return;
+  const c=parseCoords(e.target.value);if(!c){toast('位置を読み取れませんでした（短縮URLは不可）');return}
+  const s=local.added.find(x=>keyOf(x)===k);
+  if(s){s.lat=c.lat;s.lng=c.lng}else local.fix[k]=c;
+  saveLocal();render();toast('位置を設定しました')};
+$('#useHere').onclick=()=>locate(p=>{$('#fCoord').value=p.lat.toFixed(6)+', '+p.lng.toFixed(6);$('#status').textContent='';toast('現在地を入れました')});
+$('#addForm').onsubmit=e=>{e.preventDefault();
+  const name=$('#fName').value.trim();if(!name)return;
+  const raw=$('#fCoord').value.trim(),c=parseCoords(raw);
+  if(raw&&!c){toast('位置を読み取れませんでした（短縮URLは不可）');return}
+  const url=/^https?:\/\//.test(raw)?raw:'';
+  const [n]=addLocal([{name,note:$('#fNote').value.trim(),url,lat:c?c.lat:null,lng:c?c.lng:null}]);
+  if(n){e.target.reset();toast(name+' を追加しました')}else toast('同じ場所がもうリストにあります')};
+$('#importFile').onchange=async e=>{
+  const list=[];for(const f of e.target.files){try{const t=await f.text();list.push(...(/\.csv$/i.test(f.name)?fromCSV(t):fromJSON(t)))}catch(err){toast(f.name+' を読めませんでした')}}
+  e.target.value='';if(!list.length)return;
+  const [a,s]=addLocal(list);toast(`${a}件追加しました`+(s?`（すでにある${s}件は省略）`:''))};
+$('#exportBtn').onclick=$('#exportBtn2').onclick=()=>exportJSON();
+$('#lockForm').onsubmit=async e=>{e.preventDefault();
+  const btn=$('#unlockBtn');btn.disabled=true;btn.textContent='確認中…';
+  const ok=await tryUnlock($('#pass').value);
+  btn.disabled=false;btn.textContent='開く';
+  if(!ok){$('#lockMsg').textContent='合言葉が違うようです。もう一度入力してください。';$('#pass').select()}};
+$('#newPassForm').onsubmit=async e=>{e.preventDefault();
+  const a=$('#newPass').value,b=$('#newPass2').value;
+  if(a.length<8){toast('8文字以上にしてください');return}
+  if(a!==b){toast('2回の入力が一致しません');return}
+  await exportJSON(a);pass=a;mode='enc';try{localStorage.setItem(PKEY,a)}catch(err){}
+  e.target.reset();toast('新しい合言葉で書き出しました。GitHub の spots.enc.json と差し替えてください');render()};
+$('#forgetBtn').onclick=()=>{try{localStorage.removeItem(PKEY)}catch(e){}location.reload()};
+$('#unhideBtn').onclick=()=>{local.hidden=[];saveLocal();render();toast('非表示を元に戻しました')};
+$('#manualLoc').onsubmit=e=>{e.preventDefault();const c=parseCoords($('#mLoc').value);
+  if(!c){toast('座標を読み取れませんでした');return}setHere(c,'手入力した場所を現在地にしています')};
+
+// --- 起動 ---
+async function tryUnlock(p){
+  if(!p||!box)return false;
+  try{const d=await decryptBox(box,p);pass=p;try{localStorage.setItem(PKEY,p)}catch(e){}
+    $('#lock').hidden=true;$('#app').hidden=false;setShared(d);return true}
+  catch(e){return false}
+}
+function showLock(){$('#app').hidden=true;$('#lock').hidden=false;$('#summary').textContent='';setTimeout(()=>$('#pass').focus(),50)}
+async function start(){
+  loadLocal();
+  try{const r=await fetch('spots.enc.json?t='+Date.now(),{cache:'no-store'});
+    if(r.ok){box=await r.json();mode='enc';$('#passBox').hidden=false;
+      if(!(crypto&&crypto.subtle)){$('#summary').textContent='このブラウザでは暗号化リストを開けません（https で開いてください）';$('#app').hidden=true;return}
+      let p=null;try{p=localStorage.getItem(PKEY)}catch(e){}
+      if(!(await tryUnlock(p)))showLock();
+      return}
+  }catch(e){}
+  try{const r=await fetch('spots.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;setShared(await r.json())}
+  catch(e){sharedOk=false;render()}
+}
+function setShared(d){
+  if(!Array.isArray(d)){sharedOk=false;render();return}
+  shared=d.filter(x=>x&&x.name).map(clean);sharedOk=true;
+  // 共有リストに入った「この端末だけ」の追加分・位置の修正は片付ける
+  const sk=new Set(shared.map(keyOf)),sn=new Set(shared.map(s=>s.name));
+  const before=local.added.length;
+  local.added=local.added.filter(s=>!sk.has(keyOf(s))&&!sn.has(s.name));
+  for(const k of Object.keys(local.fix)){const s=shared.find(x=>keyOf(x)===k);if(!s||s.lat!=null)delete local.fix[k]}
+  local.hidden=local.hidden.filter(k=>sk.has(k));
+  if(before!==local.added.length)toast('共有リストに反映済みの追加分を整理しました');
+  saveLocal();render();
+}
+start();
+}
+</script>
+</body>
+</html>
