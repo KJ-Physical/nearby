@@ -50,6 +50,27 @@ function nameFrom(u) {
   if (q && !/^-?\d+\.\d+,/.test(q)) return q.split(",")[0].trim();
   return null;
 }
+// 共有リンクの名前は「〒190-8518 東京都立川市緑町１０−３ 国立極地研究所 …」のように住所付きのことがある
+function splitNameAddr(n) {
+  if (!n) return { name: n, addr: null };
+  const s = n.trim();
+  let m = s.match(/^〒?\s*\d{3}-?\d{4}\s+(\S+)\s+(.+)$/);
+  if (m) return { name: m[2].trim(), addr: m[1] };
+  m = s.match(/^((?:\S{2,3}[都道府県])\S+)\s+(.+)$/);
+  if (m) return { name: m[2].trim(), addr: m[1] };
+  return { name: s, addr: null };
+}
+const normalizeAddr = a => a
+  .replace(/[０-９Ａ-Ｚａ-ｚ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+  .replace(/[−－―‐ー](?=\d)/g, "-").replace(/(\d)[−－―‐ー]/g, "$1-");
+// 国土地理院の住所検索API（キー不要）で住所から座標を出す
+async function geocodeGSI(addr) {
+  const r = await fetch("https://msearch.gsi.go.jp/address-search/AddressSearch?q=" + encodeURIComponent(normalizeAddr(addr)));
+  if (!r.ok) return null;
+  const a = await r.json();
+  const g = Array.isArray(a) && a[0] && a[0].geometry && a[0].geometry.coordinates;
+  return g ? { lat: +g[1], lng: +g[0] } : null;
+}
 const unescapeHtml = s => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 
 export default {
@@ -95,7 +116,15 @@ export default {
       } catch (e) {}
     }
 
+    // 3) それでも座標がなければ、名前に付いている住所から推定する
+    let approx = false;
+    const sp = splitNameAddr(name);
+    name = sp.name || name;
+    if (!c && sp.addr) {
+      try { c = await geocodeGSI(sp.addr); approx = !!c; } catch (e) {}
+    }
+
     const out = new URL(cur.toString());
-    return json({ name, lat: c ? c.lat : null, lng: c ? c.lng : null, url: out.pathname.startsWith("/sorry") ? u.toString() : out.toString() }, 200, origin);
+    return json({ name, lat: c ? c.lat : null, lng: c ? c.lng : null, approx, address: sp.addr ? normalizeAddr(sp.addr) : null, url: out.pathname.startsWith("/sorry") ? u.toString() : out.toString() }, 200, origin);
   },
 };

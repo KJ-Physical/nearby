@@ -444,7 +444,7 @@ async function readLink(){
       $('#lkMsg').textContent='読み取り中…';
       try{const r=await fetch(WORKER_URL+'?url='+encodeURIComponent(url));const j=await r.json();
         if(!r.ok)throw j.error||'読み取りに失敗しました';
-        res={name:j.name||res?.name||null,lat:j.lat??res?.lat??null,lng:j.lng??res?.lng??null,url:j.url||url}}
+        res={name:j.name||res?.name||null,lat:res?.lat??j.lat??null,lng:res?.lng??j.lng??null,url:j.url||url,approx:!res&&!!j.approx}}
       catch(e){$('#lkMsg').textContent=typeof e==='string'?e:'読み取りに失敗しました（通信エラー）';if(!res)return}
     }
   }
@@ -453,7 +453,7 @@ async function readLink(){
   if(!res.name&&firstLine&&!/^https?:/.test(firstLine))res.name=firstLine.slice(0,80);
   lk=res;
   $('#lkName').value=res.name||'';
-  $('#lkInfo').innerHTML=res.lat!=null?'<span class="ok">位置を取得できました</span>':'<span class="ng">位置を取得できませんでした。</span>手入力で追加してください。';
+  $('#lkInfo').innerHTML=res.lat!=null?(res.approx?'<span class="ok">住所から位置を推定しました</span>（数十m ずれることがあります）':'<span class="ok">位置を取得できました</span>'):'<span class="ng">位置を取得できませんでした。</span>手入力で追加してください。';
   $('#lkAdd').disabled=res.lat==null;
   $('#lkResult').hidden=false;$('#lkMsg').textContent='';
   if(!res.name)$('#lkName').focus();
