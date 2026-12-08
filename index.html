@@ -380,7 +380,7 @@ async function exportJSON(p){
 
 
 // --- GitHub 連携（共有リストを直接更新） ---
-const WORKER_URL='';            // Cloudflare Worker のURL（例: https://nearby-link.xxx.workers.dev）
+const WORKER_URL='https://nearby.ukupenn421.workers.dev';  // Cloudflare Worker（worker/worker.js）
 const GH_REPO='KJ-Physical/nearby', GH_PATH='spots.enc.json', TKEY='futari-gh';
 let token=null;try{token=localStorage.getItem(TKEY)}catch(e){}
 const ghHeaders=()=>({Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});

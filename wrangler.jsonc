@@ -1,0 +1,8 @@
+// Cloudflare Worker の設定（GitHub に push すると Cloudflare が自動でデプロイ）
+// Worker の中身は worker/worker.js：Googleマップの共有リンクから名前と座標を取り出す
+{
+  "name": "nearby",
+  "main": "worker/worker.js",
+  "compatibility_date": "2025-06-01",
+  "workers_dev": true
+}
