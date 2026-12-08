@@ -3,75 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#e8505b">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="近くリスト">
 <title>ふたりの近くリスト</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
-  --bg:light-dark(#fbf7f4,#18141a);--card:light-dark(#ffffff,#241e27);--ink:light-dark(#1f1a1d,#f3edf0);
-  --sub:light-dark(#6b6166,#b3a8ae);--line:light-dark(#ece4e0,#382f3b);--accent:#e8505b;--accent2:light-dark(#fde7e8,#3a2428);--local:light-dark(#e9f4ee,#1f3229)}
+:root{color-scheme:light;
+  --bg:#ffffff;--card:#ffffff;--ink:#4a3f43;--sub:#a3979b;--line:#f3e9ec;
+  --accent:#ff8fa3;--accent-d:#f07890;--accent2:#fff1f4;--local:#eaf7f0;--local-ink:#5a9c78;
+  --shadow:0 4px 18px rgba(240,120,144,.10),0 1px 3px rgba(74,63,67,.05)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
-  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-main{max-width:640px;margin:0 auto;padding:16px}
-h1{font-size:24px;margin:8px 0 2px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:20px 18px 40px}
+header{display:flex;align-items:center;gap:10px;margin:10px 0 2px}
+header svg{flex:none}
+h1{font-size:22px;font-weight:700;margin:0;letter-spacing:.02em}
+#summary{margin:2px 0 0 46px}
 .muted{color:var(--sub);font-size:14px}
-button,select,input{font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 12px}
-button{cursor:pointer;min-height:44px}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button,select,input{font:inherit;font-size:16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px}
+input{border-radius:14px}
+input:focus{border-color:var(--accent)}
+button{cursor:pointer;min-height:44px;transition:transform .12s ease}
+button:active{transform:scale(.97)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;box-shadow:0 6px 16px rgba(255,143,163,.35)}
 button.ghost{background:transparent}
-button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.locbar{display:flex;margin:14px 0 6px}
-.locbar .primary{flex:1;font-size:18px;min-height:54px}
-#status{font-size:14px;color:var(--sub);margin:4px 0 12px;min-height:1.4em}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.chip{border-radius:999px;padding:6px 14px;min-height:38px;font-size:14px}
-.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.spot{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;display:grid;grid-template-columns:68px 1fr;gap:12px;align-items:center}
-.dist{text-align:center;background:var(--accent2);border-radius:12px;padding:8px 4px;line-height:1.2}
-.dist b{display:block;font-size:19px;color:var(--accent)}
-.dist small{font-size:12px;color:var(--sub)}
-.spot h3{margin:0;font-size:17px;overflow-wrap:anywhere}
-.tag{display:inline-block;font-size:12px;font-weight:400;background:var(--local);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
-.spot .note{font-size:14px;color:var(--sub);margin:2px 0 6px;overflow-wrap:anywhere}
-.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-.acts a,.acts button{font-size:14px;padding:6px 12px;min-height:36px;border-radius:10px;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:transparent;display:inline-flex;align-items:center}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd3dc;outline-offset:2px}
+.locbar{display:flex;margin:22px 0 8px}
+.locbar .primary{flex:1;font-size:17px;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px}
+#status{font-size:13px;color:var(--sub);margin:4px 4px 14px;min-height:1.4em;text-align:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;justify-content:center}
+.chip{padding:5px 14px;min-height:36px;font-size:14px;color:var(--sub)}
+.chip.on{background:var(--accent2);color:var(--accent-d);border-color:#ffd3dc;font-weight:700}
+.spot{background:var(--card);border-radius:22px;padding:14px;margin-bottom:12px;display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center;box-shadow:var(--shadow)}
+.dist{text-align:center;background:var(--accent2);border-radius:18px;padding:10px 4px;line-height:1.25}
+.dist b{display:block;font-size:18px;color:var(--accent-d)}
+.dist small{font-size:11px;color:var(--sub)}
+.spot h3{margin:0;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:11px;font-weight:500;background:var(--local);color:var(--local-ink);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.spot .note{font-size:13px;color:var(--sub);margin:2px 0 4px;overflow-wrap:anywhere}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.acts a,.acts button{font-size:13px;padding:5px 12px;min-height:34px;border-radius:999px;text-decoration:none;border:1.5px solid var(--line);color:var(--sub);background:transparent;display:inline-flex;align-items:center}
 .acts a.go{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
-.empty{text-align:center;padding:28px 12px;color:var(--sub)}
-details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0}
-summary{font-weight:700;cursor:pointer;min-height:28px}
-.form{display:grid;gap:8px;margin-top:10px}
+.empty{text-align:center;padding:36px 12px;color:var(--sub);font-size:14px}
+details{background:var(--card);border-radius:20px;padding:14px 16px;margin:12px 0;border:1.5px solid var(--line)}
+summary{font-weight:500;cursor:pointer;min-height:28px;color:var(--ink);list-style:none;display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(45deg);transition:transform .15s}
+details[open] summary::after{transform:rotate(-135deg)}
+.form{display:grid;gap:8px;margin-top:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 140px}
-.banner{background:var(--local);border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.banner span{flex:1 1 220px}
-.nocoord{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.banner{background:var(--local);color:var(--local-ink);border-radius:18px;padding:12px 14px;font-size:13px;margin:0 0 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.banner span{flex:1 1 200px}
+.banner button{font-size:13px;min-height:36px;border-color:#cfeadb;color:var(--local-ink);background:#fff}
+.nocoord{display:grid;gap:6px;padding:10px 0;border-top:1.5px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.show{opacity:1}
-.lockbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
-.lockbox p{margin:0 0 8px}
+.lockbox{text-align:center;padding:28px 8px;margin:16px 0}
+.lockbox p{margin:0 0 10px}
+.lockbox .form{max-width:320px;margin:16px auto 10px}
+.lockbox input{text-align:center}
+.more{margin-top:24px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <h1>ふたりの近くリスト</h1>
+  <header><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#fff1f4"/><path d="M18 26.5c-.4 0-.8-.1-1.1-.4C13 22.9 10 20.3 10 16.9c0-2.4 1.8-4.2 4.1-4.2 1.5 0 2.9.8 3.9 2 1-1.2 2.4-2 3.9-2 2.3 0 4.1 1.8 4.1 4.2 0 3.4-3 6-6.9 9.2-.3.3-.7.4-1.1.4z" fill="#ff8fa3"/></svg><h1>ふたりの近くリスト</h1></header>
   <div class="muted" id="summary">リストを読み込み中…</div>
 
   <section id="lock" class="lockbox" hidden>
-    <p>🔒 このリストは合言葉で保護されています。</p>
+    <p>合言葉を入れてね</p>
     <form class="form" id="lockForm">
       <input id="pass" type="password" autocomplete="current-password" placeholder="合言葉" required>
-      <button type="submit" class="primary" id="unlockBtn">開く</button>
+      <button type="submit" class="primary" id="unlockBtn">ひらく</button>
     </form>
     <p class="muted" id="lockMsg">一度開けば、この端末では次から入力不要です。</p>
   </section>
 
   <div id="app">
 
-  <div class="locbar"><button class="primary" id="locate">📍 現在地から探す</button></div>
-  <div id="status">「現在地から探す」を押すと、近い順に並びます。</div>
+  <div class="locbar"><button class="primary" id="locate"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="#fff"/></svg>近くを探す</button></div>
+  <div id="status">ボタンを押すと、近い順に並びます</div>
 
   <div class="chips" id="radius">
     <button class="chip" data-r="1000">1km</button>
@@ -94,8 +111,8 @@ summary{font-weight:700;cursor:pointer;min-height:28px}
     <div id="noCoordList"></div>
   </details>
 
-  <details>
-    <summary>＋ 場所を追加</summary>
+  <details class="more">
+    <summary>場所を追加</summary>
     <form class="form" id="addForm">
       <input id="fName" placeholder="場所の名前" required>
       <input id="fNote" placeholder="メモ（任意）">
@@ -109,7 +126,7 @@ summary{font-weight:700;cursor:pointer;min-height:28px}
   </details>
 
   <details>
-    <summary>⇅ 共有リストの更新・取り込み</summary>
+    <summary>共有リストの更新・取り込み</summary>
     <p class="muted">共有リストは、このページと同じ場所にある <span class="fname">spots.enc.json</span>（合言葉で暗号化済み）です。この端末で追加・非表示にした分を反映したファイルを書き出して GitHub のものと差し替えると、2人とも次に開いたときに新しいリストになります。</p>
     <div class="row"><button id="exportBtn">共有リストを書き出す</button></div>
     <p class="muted" style="margin-top:14px">CSV（Google Takeout）や JSON を、この端末の追加分として読み込むこともできます。</p>
@@ -118,7 +135,7 @@ summary{font-weight:700;cursor:pointer;min-height:28px}
   </details>
 
   <details id="passBox" hidden>
-    <summary>🔒 合言葉</summary>
+    <summary>合言葉</summary>
     <form class="form" id="newPassForm">
       <input id="newPass" type="password" autocomplete="new-password" placeholder="新しい合言葉（8文字以上）" minlength="8" required>
       <input id="newPass2" type="password" autocomplete="new-password" placeholder="もう一度" required>
@@ -195,7 +212,7 @@ function render(){
   const spots=allSpots();
   const located=spots.filter(s=>s.lat!=null), missing=spots.filter(s=>s.lat==null);
   const nLocal=spots.filter(s=>s.src==='local').length;
-  $('#summary').textContent=sharedOk?`${mode==='enc'?'🔒 ':''}共有リスト ${shared.length}件`+(nLocal?`＋この端末だけ ${nLocal}件`:'')+(local.hidden.length?`（非表示 ${local.hidden.length}件）`:'')
+  $('#summary').textContent=sharedOk?`${shared.length}か所`+(nLocal?`＋この端末だけ ${nLocal}か所`:'')+(local.hidden.length?`（非表示 ${local.hidden.length}件）`:'')
     :`共有リスト（spots.json）を読み込めませんでした`+(nLocal?`。この端末の ${nLocal}件だけ表示中`:'');
   const pending=nLocal+local.hidden.length+Object.keys(local.fix).length;
   $('#localBanner').hidden=!(sharedOk&&pending);
@@ -349,7 +366,7 @@ $('#exportBtn').onclick=$('#exportBtn2').onclick=()=>exportJSON();
 $('#lockForm').onsubmit=async e=>{e.preventDefault();
   const btn=$('#unlockBtn');btn.disabled=true;btn.textContent='確認中…';
   const ok=await tryUnlock($('#pass').value);
-  btn.disabled=false;btn.textContent='開く';
+  btn.disabled=false;btn.textContent='ひらく';
   if(!ok){$('#lockMsg').textContent='合言葉が違うようです。もう一度入力してください。';$('#pass').select()}};
 $('#newPassForm').onsubmit=async e=>{e.preventDefault();
   const a=$('#newPass').value,b=$('#newPass2').value;
