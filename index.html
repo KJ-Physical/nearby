@@ -109,7 +109,7 @@ details[open] summary::after{transform:rotate(-135deg)}
 
   <div id="localBanner" class="banner" hidden>
     <span id="localText"></span>
-    <button class="ghost" id="exportBtn2">共有リストを書き出す</button>
+    <button class="ghost" id="exportBtn2">共有リストに反映</button>
   </div>
 
   <div id="list"></div>
@@ -140,14 +140,6 @@ details[open] summary::after{transform:rotate(-135deg)}
   </details>
 
 
-  <details>
-    <summary>共有リストの更新・取り込み</summary>
-    <p class="muted">共有リストは、このページと同じ場所にある <span class="fname">spots.enc.json</span>（合言葉で暗号化済み）です。この端末で追加・非表示にした分を反映したファイルを書き出して GitHub のものと差し替えると、2人とも次に開いたときに新しいリストになります。</p>
-    <div class="row"><button id="exportBtn">共有リストを書き出す</button></div>
-    <p class="muted" style="margin-top:14px">CSV（Google Takeout）や JSON を、この端末の追加分として読み込むこともできます。</p>
-    <div class="row"><input type="file" id="importFile" accept=".csv,.json,text/csv,application/json" multiple></div>
-    <div class="row" style="margin-top:10px"><button class="ghost" id="unhideBtn" hidden>非表示にした場所を元に戻す</button></div>
-  </details>
 
   <details id="ghBox">
     <summary>共有リストへの書き込み設定</summary>
@@ -239,8 +231,7 @@ function render(){
     :`共有リスト（spots.json）を読み込めませんでした`+(nLocal?`。この端末の ${nLocal}件だけ表示中`:'');
   const pending=nLocal+local.hidden.length+Object.keys(local.fix).length+Object.keys(local.cat).length;
   $('#localBanner').hidden=!(sharedOk&&pending);
-  $('#localText').textContent=`この端末だけの変更が ${pending}件あります。共有リストを書き出して GitHub に上げると2人で共有できます。`;
-  $('#unhideBtn').hidden=!local.hidden.length;
+  $('#localText').textContent=token?`この端末だけの変更が ${pending}件あります。`:`この端末だけの変更が ${pending}件あります。書き込み設定をすると共有リストに反映できます。`;
 
   let items=located.map(s=>({...s,d:here?haversine(here,s):null}));
   if(here&&radius)items=items.filter(s=>s.d<=radius);
@@ -261,7 +252,7 @@ function render(){
           <div class="acts">
             <a class="go" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">ルート</a>
             <a href="${esc(mapLink(s))}" target="_blank" rel="noopener">詳細</a>
-            <button data-del="${esc(s.k)}">${s.src==='local'?'削除':'非表示'}</button>
+            <button data-del="${esc(s.k)}">${s.src==='local'||token?'削除':'非表示'}</button>
           </div>
         </div>
       </div>`).join('');
@@ -411,7 +402,7 @@ async function pushLocal(){
 }
 function updateGhUi(){
   const on=!!token;
-  $('#exportBtn2').textContent=on?'共有リストに反映':'共有リストを書き出す';
+  $('#exportBtn2').textContent=on?'共有リストに反映':'書き込み設定へ';
   $('#ghForget').hidden=!on;
   $('#ghState').textContent=on?'この端末は共有リストを直接更新できます。':'まだ設定されていません。';
   $('#lkAdd').textContent=on?'共有リストに追加':'この端末に追加（共有には書き込み設定が必要）';
@@ -471,19 +462,16 @@ $('#list').onclick=e=>{const k=e.target.dataset.del;if(k==null)return;
   if(!e.target.dataset.armed){e.target.dataset.armed='1';const t=e.target.textContent;e.target.textContent='もう一度押す';
     setTimeout(()=>{if(e.target.isConnected){delete e.target.dataset.armed;e.target.textContent=t}},3000);return}
   const s=allSpots().find(x=>x.k===k);if(!s)return;
-  if(s.src==='local')local.added=local.added.filter(x=>keyOf(x)!==k);else local.hidden.push(k);
-  saveLocal();render();toast(s.src==='local'?'削除しました':'この端末で非表示にしました')};
+  if(s.src==='local'){local.added=local.added.filter(x=>keyOf(x)!==k);saveLocal();render();toast('削除しました');return}
+  if(token){e.target.disabled=true;e.target.textContent='削除中…';
+    ghUpdate(list=>list.filter(x=>keyOf(x)!==k&&x.name!==s.name),'場所を削除: '+s.name).then(()=>toast(s.name+' を共有リストから削除しました')).catch(err=>{toast(String(err));render()});return}
+  local.hidden.push(k);saveLocal();render();toast('この端末で非表示にしました')};
 $('#noCoordList').onchange=e=>{const k=e.target.dataset.fix;if(k==null)return;
   const c=parseCoords(e.target.value);if(!c){toast('位置を読み取れませんでした（短縮URLは不可）');return}
   const s=local.added.find(x=>keyOf(x)===k);
   if(s){s.lat=c.lat;s.lng=c.lng}else local.fix[k]=c;
   saveLocal();render();toast('位置を設定しました')};
-$('#importFile').onchange=async e=>{
-  const list=[];for(const f of e.target.files){try{const t=await f.text();list.push(...(/\.csv$/i.test(f.name)?fromCSV(t):fromJSON(t)))}catch(err){toast(f.name+' を読めませんでした')}}
-  e.target.value='';if(!list.length)return;
-  const [a,s]=addLocal(list);toast(`${a}件追加しました`+(s?`（すでにある${s}件は省略）`:''))};
-$('#exportBtn').onclick=()=>exportJSON();
-$('#exportBtn2').onclick=()=>token?pushLocal():exportJSON();
+$('#exportBtn2').onclick=()=>{if(token)pushLocal();else{const d=$('#ghBox');d.open=true;d.scrollIntoView({behavior:'smooth'})}};
 $('#lkCat').innerHTML=CATS.map(c=>`<option${c==='観光'?' selected':''}>${c}</option>`).join('');
 $('#openLink').onclick=async()=>{const d=$('#linkBox');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});
   try{const t=await navigator.clipboard.readText();if(pickUrl(t)&&/goo\.gl|google\./.test(t)){$('#lkUrl').value=t;readLink()}}catch(e){}
@@ -499,21 +487,24 @@ $('#ghForm').onsubmit=async e=>{e.preventDefault();const t=$('#ghToken').value.t
   const old=token;token=t;$('#ghState').textContent='確認中…';
   try{await ghGet();try{localStorage.setItem(TKEY,t)}catch(err){}$('#ghToken').value='';toast('書き込み設定を保存しました')}
   catch(err){token=old;$('#ghState').textContent=String(err);return}
-  updateGhUi()};
-$('#ghForget').onclick=()=>{token=null;try{localStorage.removeItem(TKEY)}catch(e){}updateGhUi();toast('トークンを消しました')};
+  updateGhUi();render()};
+$('#ghForget').onclick=()=>{token=null;try{localStorage.removeItem(TKEY)}catch(e){}updateGhUi();render();toast('トークンを消しました')};
 updateGhUi();
 $('#cats').onclick=e=>{const b=e.target.closest('.cat');if(!b)return;catFilter=b.dataset.c;render()};
 $('#list').onchange=e=>{const k=e.target.dataset.setcat;if(k==null)return;const c=e.target.value;
   const la=local.added.find(x=>keyOf(x)===k);
-  if(la)la.cat=c;else{const sh=shared.find(x=>keyOf(x)===k);if(sh&&sh.cat===c)delete local.cat[k];else local.cat[k]=c}
-  saveLocal();render();toast(`カテゴリを「${c}」にしました`)};
+  if(la){la.cat=c;saveLocal();render();toast(`カテゴリを「${c}」にしました`);return}
+  const sh=shared.find(x=>keyOf(x)===k);
+  if(token){e.target.disabled=true;
+    ghUpdate(list=>list.map(x=>keyOf(x)===k?{...x,cat:c}:x),'カテゴリ変更: '+(sh?sh.name:'')+' → '+c).then(()=>toast(`カテゴリを「${c}」にしました`)).catch(err=>{toast(String(err));render()});return}
+  if(sh&&sh.cat===c)delete local.cat[k];else local.cat[k]=c;
+  saveLocal();render();toast(`カテゴリを「${c}」にしました（この端末のみ）`)};
 $('#lockForm').onsubmit=async e=>{e.preventDefault();
   const btn=$('#unlockBtn');btn.disabled=true;btn.textContent='確認中…';
   const ok=await tryUnlock($('#pass').value);
   btn.disabled=false;btn.textContent='開く';
   if(!ok){$('#lockMsg').textContent='合言葉が違うようです。もう一度入力してください。';$('#pass').select()}};
 $('#forgetBtn').onclick=()=>{try{localStorage.removeItem(PKEY)}catch(e){}location.reload()};
-$('#unhideBtn').onclick=()=>{local.hidden=[];saveLocal();render();toast('非表示を元に戻しました')};
 $('#manualLoc').onsubmit=e=>{e.preventDefault();const c=parseCoords($('#mLoc').value);
   if(!c){toast('座標を読み取れませんでした');return}setHere(c,'手入力した場所を現在地にしています')};
 
