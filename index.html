@@ -84,6 +84,7 @@ details[open] summary::after{transform:rotate(-135deg)}
 .locbar{gap:8px}
 .result{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;display:grid;gap:8px}
 .ok{color:var(--accent)}.ng{color:#d70015}
+button.danger{color:#d70015;border-color:#d70015;font-weight:700}
 .placebar{display:flex;gap:8px;margin:0 0 8px}
 .placebar input{flex:1}.placebar button{flex:none}
 .cands{display:grid;gap:6px;margin:0 0 12px}
@@ -209,13 +210,13 @@ details[open] summary::after{transform:rotate(-135deg)}
   <div data-on="set">
     <section class="page" id="ghBox">
       <h2>書き込み権</h2>
-      <p class="muted">書き込み権があると、この端末での追加・「行った」・カテゴリ変更・削除が、すぐに2人のリストに反映されます。GitHub のトークン（github_pat_…）を入れて設定します。トークンはこの端末の中だけに保存されます。</p>
+      <p class="muted">書き込み権があると、この端末での追加・「行った」・カテゴリ変更・削除が、すぐに2人のリストに反映されます。</p>
       <form class="form" id="ghForm">
-        <input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…">
+        <input id="ghToken" type="password" autocomplete="off" placeholder="トークン">
         <button type="submit">設定する</button>
       </form>
       <p class="muted" id="ghState"></p>
-      <div class="row"><button class="ghost" id="ghForget" hidden>この端末からトークンを消す</button></div>
+      <div class="row"><button class="ghost" id="ghForget" hidden>この端末から書き込み権を消す</button></div>
     </section>
     <section class="page" id="passBox" hidden>
       <h2>合言葉</h2>
@@ -685,7 +686,9 @@ $('#ghForm').onsubmit=async e=>{e.preventDefault();const t=$('#ghToken').value.t
   try{await ghGet();try{localStorage.setItem(TKEY,t)}catch(err){}$('#ghToken').value='';toast('書き込み権を設定しました')}
   catch(err){token=old;$('#ghState').textContent=String(err);return}
   updateGhUi();render()};
-$('#ghForget').onclick=()=>{token=null;try{localStorage.removeItem(TKEY)}catch(e){}updateGhUi();render();toast('トークンを消しました')};
+function confirm2(btn,label){if(btn.dataset.armed)return true;btn.dataset.armed='1';btn.textContent='本当に消す？（もう一度押す）';btn.classList.add('danger');
+  setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=label;btn.classList.remove('danger')}},4000);return false}
+$('#ghForget').onclick=e=>{if(!confirm2(e.currentTarget,'この端末から書き込み権を消す'))return;delete e.currentTarget.dataset.armed;e.currentTarget.classList.remove('danger');e.currentTarget.textContent='この端末から書き込み権を消す';token=null;try{localStorage.removeItem(TKEY)}catch(e){}updateGhUi();render();toast('書き込み権を消しました')};
 updateGhUi();
 $('#cats').onclick=e=>{const b=e.target.closest('.cat');if(!b)return;catFilter=b.dataset.c;render()};
 $('#list').onchange=e=>{const k=e.target.dataset.setcat;if(k==null)return;const c=e.target.value;
@@ -701,7 +704,7 @@ $('#lockForm').onsubmit=async e=>{e.preventDefault();
   const ok=await tryUnlock($('#pass').value);
   btn.disabled=false;btn.textContent='開く';
   if(!ok){$('#lockMsg').textContent='合言葉が違うようです。もう一度入力してください。';$('#pass').select()}};
-$('#forgetBtn').onclick=()=>{try{localStorage.removeItem(PKEY)}catch(e){}location.reload()};
+$('#forgetBtn').onclick=e=>{if(!confirm2(e.currentTarget,'この端末から合言葉を消す'))return;try{localStorage.removeItem(PKEY)}catch(e){}location.reload()};
 $('#manualLoc').onsubmit=e=>{e.preventDefault();const c=parseCoords($('#mLoc').value);
   if(!c){toast('座標を読み取れませんでした');return}setHere(c,'手入力した場所を現在地にしています')};
 
