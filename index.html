@@ -18,9 +18,17 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Segoe UI",sans-serif;
   padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-tap-highlight-color:transparent}
-main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:20px;font-weight:700;margin:8px 0 0;letter-spacing:.01em}
-#summary{margin:2px 0 0}
+main{max-width:560px;margin:0 auto;padding:16px 16px calc(84px + env(safe-area-inset-bottom))}
+h1{font-size:18px;font-weight:700;margin:0;letter-spacing:.01em}
+header.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 0}
+h2{font-size:17px;font-weight:700;margin:0 0 6px}
+.page{padding:18px 0;border-bottom:1px solid var(--line)}
+.page:first-child{padding-top:14px}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:4px max(8px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom))}
+nav.bottom button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:10px;background:transparent;color:var(--sub);font-size:11px;padding:6px 0;min-height:52px}
+nav.bottom button.on{color:var(--accent);font-weight:700}
+nav.bottom svg{display:block}
+#summary{margin:0;font-size:13px}
 .muted{color:var(--sub);font-size:14px}
 button,select,input{font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px}
 input:focus{border-color:var(--accent);outline:none}
@@ -28,7 +36,7 @@ button{cursor:pointer;min-height:44px}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
 button.ghost{background:transparent}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.locbar{display:flex;margin:20px 0 6px}
+.locbar{display:flex;margin:16px 0 6px}
 .locbar .primary{flex:1;font-size:16px;min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px}
 #status{font-size:13px;color:var(--sub);margin:2px 0 14px;min-height:1.4em}
 .chips{display:flex;gap:0;margin-bottom:14px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -74,7 +82,6 @@ details[open] summary::after{transform:rotate(-135deg)}
 .lockbox p{margin:0 0 10px}
 .lockbox .form{max-width:360px}
 .locbar{gap:8px}
-.locbar .sq{flex:none;width:52px;min-height:52px;padding:0;font-size:24px;line-height:1;font-weight:300}
 .result{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;display:grid;gap:8px}
 .ok{color:var(--accent)}.ng{color:#d70015}
 .placebar{display:flex;gap:8px;margin:0 0 8px}
@@ -88,13 +95,8 @@ details[open] summary::after{transform:rotate(-135deg)}
 .tabs button{flex:1;border:0;border-radius:0;background:transparent;color:var(--sub);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
 .tabs small{font-weight:400;margin-left:4px}
-#search{flex:1;margin:0}
-.searchrow{display:flex;gap:8px;margin:0 0 12px}
-.modes{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
-.modes button{border:0;border-radius:0;background:transparent;color:var(--sub);font-size:14px;padding:0 14px}
-.modes button+button{border-left:1px solid var(--line)}
-.modes button.on{background:var(--ink);color:var(--bg);font-weight:700}
-#map{height:62vh;min-height:320px;border:1px solid var(--line);border-radius:10px;margin:0 0 12px;z-index:0}
+#search{width:100%;margin:0 0 12px}
+#map{height:calc(100vh - 380px);height:calc(100dvh - 380px);min-height:300px;border:1px solid var(--line);border-radius:10px;margin:0 0 12px;z-index:0}
 #map .leaflet-popup-content-wrapper,#map .leaflet-popup-tip{background:var(--card);color:var(--ink)}
 #map .leaflet-popup-content{margin:12px 14px;font:14px/1.5 inherit}
 #map .pop b{display:block;font-size:15px}
@@ -102,7 +104,7 @@ details[open] summary::after{transform:rotate(-135deg)}
 #map .pop .acts{margin-top:8px}
 #map .pop .acts a{font-size:13px}
 #map .leaflet-control-attribution{font-size:10px}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin:-4px 0 12px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin:0 0 8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .legend i.me{background:#fff;border:2px solid var(--ink);width:10px;height:10px;box-sizing:border-box}
 @media (prefers-color-scheme:dark){#map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}#map{background:#111}}
@@ -119,8 +121,7 @@ details[open] summary::after{transform:rotate(-135deg)}
 </head>
 <body>
 <main>
-  <h1>ふたりの近くリスト</h1>
-  <div class="muted" id="summary">リストを読み込み中…</div>
+  <header class="top"><h1>ふたりの近くリスト</h1><div class="muted" id="summary">リストを読み込み中…</div></header>
 
   <section id="lock" class="lockbox" hidden>
     <p>合言葉を入力してください</p>
@@ -132,51 +133,60 @@ details[open] summary::after{transform:rotate(-135deg)}
   </section>
 
   <div id="app">
-
-  <div class="locbar"><button class="primary" id="locate"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg>現在地から探す</button><button class="sq" id="openLink" aria-label="リンクから追加" title="リンクから追加">＋</button></div>
-  <div id="status">ボタンを押すと、近い順に並びます</div>
-  <form class="placebar" id="placeForm">
-    <input id="placeQ" type="search" placeholder="駅名・地名から探す" enterkeyhint="search">
-    <button type="submit">探す</button>
-  </form>
-  <div class="cands" id="cands" hidden></div>
-  <div class="origin" id="origin" hidden><span>基準：<b id="originName"></b></span><button class="ghost" id="originClear">現在地に戻す</button></div>
-
-  <div class="tabs" id="tabs">
-    <button class="on" data-v="want">行きたい<small id="nWant"></small></button>
-    <button data-v="done">行った<small id="nDone"></small></button>
-  </div>
-  <div class="searchrow">
-    <input id="search" type="search" placeholder="名前・メモで絞り込み">
-    <div class="modes" id="modes"><button class="on" data-m="list">リスト</button><button data-m="map">地図</button></div>
+  <!-- 基準の場所（リスト・地図で共通） -->
+  <div data-on="list map">
+    <div class="locbar"><button class="primary" id="locate"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg>現在地から探す</button></div>
+    <div id="status">ボタンを押すと、近い順に並びます</div>
+    <form class="placebar" id="placeForm">
+      <input id="placeQ" type="search" placeholder="駅名・地名から探す" enterkeyhint="search">
+      <button type="submit">探す</button>
+    </form>
+    <div class="cands" id="cands" hidden></div>
+    <div class="origin" id="origin" hidden><span>基準：<b id="originName"></b></span><button class="ghost" id="originClear">現在地に戻す</button></div>
   </div>
 
-  <div class="chips" id="radius">
-    <button class="chip" data-r="1000">1km</button>
-    <button class="chip on" data-r="3000">3km</button>
-    <button class="chip" data-r="10000">10km</button>
-    <button class="chip" data-r="50000">50km</button>
-    <button class="chip" data-r="0">すべて</button>
+  <div data-on="list">
+    <div class="tabs" id="tabs">
+      <button class="on" data-v="want">行きたい<small id="nWant"></small></button>
+      <button data-v="done">行った<small id="nDone"></small></button>
+    </div>
   </div>
-  <div class="cats" id="cats"></div>
-
-  <div id="localBanner" class="banner" hidden>
-    <span id="localText"></span>
-    <button class="ghost" id="exportBtn2">共有リストに反映</button>
+  <div data-on="list map"><input id="search" type="search" placeholder="名前・メモで絞り込み"></div>
+  <div data-on="list map">
+    <div class="chips" id="radius">
+      <button class="chip" data-r="1000">1km</button>
+      <button class="chip on" data-r="3000">3km</button>
+      <button class="chip" data-r="10000">10km</button>
+      <button class="chip" data-r="50000">50km</button>
+      <button class="chip" data-r="0">すべて</button>
+    </div>
+    <div class="cats" id="cats"></div>
   </div>
 
-  <div id="map" hidden></div>
-  <div class="legend" id="legend" hidden><span><i style="background:var(--accent)"></i>行きたい</span><span><i style="background:var(--blue)"></i>行った</span><span><i class="me"></i>基準の場所</span></div>
-  <div id="list"></div>
+  <div data-on="list map">
+    <div id="localBanner" class="banner" hidden>
+      <span id="localText"></span>
+      <button class="ghost" id="exportBtn2">共有リストに反映</button>
+    </div>
+  </div>
 
-  <details id="noCoordBox" hidden>
-    <summary id="noCoordTitle">位置がわからない場所</summary>
-    <p class="muted">「Googleマップで開く」で場所を開き、読み込みが終わった後のURLを貼ると位置が入ります。座標（例: 35.6852, 139.7101）でもOKです。</p>
-    <div id="noCoordList"></div>
-  </details>
+  <div data-on="map">
+    <div class="legend" id="legend"><span><i style="background:var(--accent)"></i>行きたい</span><span><i style="background:var(--blue)"></i>行った</span><span><i class="me"></i>基準の場所</span></div>
+    <div id="map"></div>
+  </div>
 
-  <details class="more" id="linkBox">
-    <summary>Googleマップのリンクから追加</summary>
+  <div data-on="list">
+    <div id="list"></div>
+    <details id="noCoordBox" hidden>
+      <summary id="noCoordTitle">位置がわからない場所</summary>
+      <p class="muted">「Googleマップで開く」で場所を開き、読み込みが終わった後のURLを貼ると位置が入ります。座標（例: 35.6852, 139.7101）でもOKです。</p>
+      <div id="noCoordList"></div>
+    </details>
+  </div>
+
+  <!-- 追加 -->
+  <section class="page" data-on="add" id="linkBox">
+    <h2>Googleマップのリンクから追加</h2>
     <p class="muted">Googleマップで場所を開いて「共有」→「コピー」したリンクを貼り付けてください。</p>
     <div class="row"><input id="lkUrl" placeholder="https://maps.app.goo.gl/…" inputmode="url"><button type="button" id="lkPaste" style="flex:0 0 auto">貼り付け</button></div>
     <div class="row" style="margin-top:8px"><button class="primary" id="lkRead">読み取る</button></div>
@@ -192,36 +202,42 @@ details[open] summary::after{transform:rotate(-135deg)}
       <button class="primary" id="lkAdd">共有リストに追加</button>
     </div>
     <p class="muted" id="lkMsg"></p>
-  </details>
+  </section>
 
-
-
-  <details id="ghBox">
-    <summary>共有リストへの書き込み設定</summary>
-    <p class="muted">GitHub のトークン（github_pat_…）を入れると、この端末から共有リストを直接更新できます。トークンはこの端末の中だけに保存されます。</p>
-    <form class="form" id="ghForm">
-      <input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…">
-      <button type="submit">保存して確認</button>
-    </form>
-    <p class="muted" id="ghState"></p>
-    <div class="row"><button class="ghost" id="ghForget" hidden>この端末からトークンを消す</button></div>
-  </details>
-
-  <details id="passBox" hidden>
-    <summary>合言葉</summary>
-    <p class="muted">合言葉の変更はアプリからはできません。この端末に保存した合言葉を消すと、次に開くときにもう一度入力が必要になります。</p>
-    <div class="row"><button class="ghost" id="forgetBtn">この端末から合言葉を消す</button></div>
-  </details>
-
-  <details>
-    <summary>位置情報がうまく取れないとき</summary>
-    <form class="form" id="manualLoc">
-      <input id="mLoc" placeholder="今いる場所の座標（例: 35.6896, 139.7006）">
-      <button type="submit">この場所を現在地にする</button>
-    </form>
-  </details>
+  <!-- 設定 -->
+  <div data-on="set">
+    <section class="page" id="ghBox">
+      <h2>共有リストへの書き込み</h2>
+      <p class="muted">GitHub のトークン（github_pat_…）を入れると、この端末から共有リストを直接更新できます。トークンはこの端末の中だけに保存されます。</p>
+      <form class="form" id="ghForm">
+        <input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…">
+        <button type="submit">保存して確認</button>
+      </form>
+      <p class="muted" id="ghState"></p>
+      <div class="row"><button class="ghost" id="ghForget" hidden>この端末からトークンを消す</button></div>
+    </section>
+    <section class="page" id="passBox" hidden>
+      <h2>合言葉</h2>
+      <p class="muted">合言葉の変更はアプリからはできません。この端末に保存した合言葉を消すと、次に開くときにもう一度入力が必要になります。</p>
+      <div class="row"><button class="ghost" id="forgetBtn">この端末から合言葉を消す</button></div>
+    </section>
+    <section class="page">
+      <h2>位置情報がうまく取れないとき</h2>
+      <form class="form" id="manualLoc">
+        <input id="mLoc" placeholder="今いる場所の座標（例: 35.6896, 139.7006）">
+        <button type="submit">この場所を現在地にする</button>
+      </form>
+    </section>
+  </div>
   </div>
 </main>
+
+<nav class="bottom" id="nav" hidden>
+  <button data-p="list" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>リスト</span></button>
+  <button data-p="map"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>地図</span></button>
+  <button data-p="add"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>追加</span></button>
+  <button data-p="set"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>設定</span></button>
+</nav>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -234,6 +250,7 @@ let shared=[], sharedOk=false, here=null, radius=3000;
 let local={added:[],hidden:[],fix:{},cat:{},visit:{}};
 const CATS=['飲食','観光','買い物','宿','その他'];
 let catFilter='', view='want', query='', openVisit=null, hereLabel='', disp='list';
+function applyPage(){document.querySelectorAll('[data-on]').forEach(el=>el.hidden=!el.dataset.on.split(' ').includes(disp));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===disp))}
 
 function loadLocal(){
   try{const v=JSON.parse(localStorage.getItem(LKEY));
@@ -295,7 +312,6 @@ function render(){
   $('#nWant').textContent=located.length-nDone;$('#nDone').textContent=nDone;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   $('#radius').hidden=(view==='done'&&disp!=='map')||!!query;
-  $('#tabs').hidden=disp==='map';$('#legend').hidden=disp!=='map';
   $('#origin').hidden=!hereLabel;$('#originName').textContent=hereLabel;
   const qq=query.trim().toLowerCase();
   let items=located.filter(s=>disp==='map'||(view==='done'?s.visited:!s.visited)).map(s=>({...s,d:here?haversine(here,s):null}));
@@ -308,8 +324,6 @@ function render(){
   if(view==='done')items.sort((a,b)=>b.visited.localeCompare(a.visited));
   else if(here)items.sort((a,b)=>a.d-b.d);
   else items.sort((a,b)=>a.name.localeCompare(b.name,'ja'));
-  $('#list').hidden=disp==='map';$('#map').hidden=disp!=='map';
-  document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===disp));
   if(disp==='map')drawMap(items);
   $('#list').innerHTML=!items.length
     ?`<div class="empty">${qq?'「'+esc(query.trim())+'」に当てはまる場所はありません。':view==='done'?'まだ「行った」場所はありません。<br>行ったら、各場所の「行った」を押してください。':here?`${fmtDist(radius)}以内に${catFilter?'「'+catFilter+'」の':''}行きたい場所はありません。<br>範囲を広げてみてください。`:'まだ場所がありません。'}</div>`
@@ -601,11 +615,8 @@ $('#noCoordList').onchange=e=>{const k=e.target.dataset.fix;if(k==null)return;
   const s=local.added.find(x=>keyOf(x)===k);
   if(s){s.lat=c.lat;s.lng=c.lng}else local.fix[k]=c;
   saveLocal();render();toast('位置を設定しました')};
-$('#exportBtn2').onclick=()=>{if(token)pushLocal();else{const d=$('#ghBox');d.open=true;d.scrollIntoView({behavior:'smooth'})}};
+$('#exportBtn2').onclick=()=>{if(token)pushLocal();else{disp='set';applyPage();render();window.scrollTo(0,0)}};
 $('#lkCat').innerHTML=CATS.map(c=>`<option${c==='観光'?' selected':''}>${c}</option>`).join('');
-$('#openLink').onclick=async()=>{const d=$('#linkBox');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});
-  try{const t=await navigator.clipboard.readText();if(pickUrl(t)&&/goo\.gl|google\./.test(t)){$('#lkUrl').value=t;readLink()}}catch(e){}
-  if(!$('#lkUrl').value)$('#lkUrl').focus()};
 $('#lkPaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();$('#lkUrl').value=t;if(pickUrl(t))readLink()}catch(e){toast('貼り付けできませんでした。入力欄に長押しで貼り付けてください');$('#lkUrl').focus()}};
 $('#lkRead').onclick=readLink;
 $('#lkUrl').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();readLink()}};
@@ -632,7 +643,10 @@ $('#list').addEventListener('change',e=>{const t=e.target,k=t.dataset.vk;if(k==n
   const n=t.classList.contains('vnote')?t.value.trim():s.vnote;
   if(d===s.visited&&n===s.vnote)return;
   saveVisit(k,d,n,null,'更新しました')});
-$('#modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;disp=b.dataset.m;render()};
+$('#nav').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  disp=b.dataset.p;applyPage();render();window.scrollTo(0,0);
+  if(disp==='add'&&!$('#lkUrl').value){try{const t=await navigator.clipboard.readText();if(pickUrl(t)&&/goo\.gl|google\./.test(t)){$('#lkUrl').value=t;readLink()}}catch(err){}}
+};
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;openVisit=null;render()};
 $('#search').oninput=e=>{query=e.target.value;render()};
 // 地点を指定して探す
@@ -685,10 +699,10 @@ $('#manualLoc').onsubmit=e=>{e.preventDefault();const c=parseCoords($('#mLoc').v
 async function tryUnlock(p){
   if(!p||!box)return false;
   try{const d=await decryptBox(box,p);pass=p;try{localStorage.setItem(PKEY,p)}catch(e){}
-    $('#lock').hidden=true;$('#app').hidden=false;setShared(d);return true}
+    $('#lock').hidden=true;$('#app').hidden=false;$('#nav').hidden=false;applyPage();setShared(d);return true}
   catch(e){return false}
 }
-function showLock(){$('#app').hidden=true;$('#lock').hidden=false;$('#summary').textContent='';setTimeout(()=>$('#pass').focus(),50)}
+function showLock(){$('#app').hidden=true;$('#nav').hidden=true;$('#lock').hidden=false;$('#summary').textContent='';setTimeout(()=>$('#pass').focus(),50)}
 async function start(){
   loadLocal();
   try{let bx=null;
@@ -704,6 +718,7 @@ async function start(){
   catch(e){sharedOk=false;render()}
 }
 function setShared(d){
+  if(!$('#app').hidden){$('#nav').hidden=false;applyPage()}
   if(!Array.isArray(d)){sharedOk=false;render();return}
   shared=d.filter(x=>x&&x.name).map(clean);sharedOk=true;
   // 共有リストに入った「この端末だけ」の追加分・位置の修正は片付ける
