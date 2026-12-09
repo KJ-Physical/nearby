@@ -104,6 +104,7 @@ details[open] summary::after{transform:rotate(-135deg)}
 #map .pop .acts{margin-top:8px}
 #map .pop .acts a,#map .pop .acts button{font-size:13px;min-height:32px;padding:4px 10px}
 #map .leaflet-control-attribution{font-size:10px}
+#map .mepin{background:none;border:0;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin:0 0 8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .legend i.me{background:#fff;border:2px solid var(--ink);width:10px;height:10px;box-sizing:border-box}
@@ -171,7 +172,7 @@ details[open] summary::after{transform:rotate(-135deg)}
   </div>
 
   <div data-on="map">
-    <div class="legend" id="legend"><span><i style="background:var(--accent)"></i>行きたい</span><span><i style="background:var(--blue)"></i>行った</span><span><i class="me"></i>基準の場所</span></div>
+    <div class="legend" id="legend"><span><i style="background:var(--accent)"></i>行きたい</span><span><i style="background:var(--blue)"></i>行った</span><span><svg width="10" height="14" viewBox="0 0 34 46" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M17 1C8.2 1 1 8 1 16.7 1 28.5 17 45 17 45s16-16.5 16-28.3C33 8 25.8 1 17 1z" fill="#ea4335"/></svg>現在地・基準</span></div>
     <div id="map"></div>
   </div>
 
@@ -207,11 +208,11 @@ details[open] summary::after{transform:rotate(-135deg)}
   <!-- 設定 -->
   <div data-on="set">
     <section class="page" id="ghBox">
-      <h2>共有リストへの書き込み</h2>
-      <p class="muted">GitHub のトークン（github_pat_…）を入れると、この端末から共有リストを直接更新できます。トークンはこの端末の中だけに保存されます。</p>
+      <h2>書き込み権</h2>
+      <p class="muted">書き込み権があると、この端末での追加・「行った」・カテゴリ変更・削除が、すぐに2人のリストに反映されます。GitHub のトークン（github_pat_…）を入れて設定します。トークンはこの端末の中だけに保存されます。</p>
       <form class="form" id="ghForm">
         <input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…">
-        <button type="submit">保存して確認</button>
+        <button type="submit">設定する</button>
       </form>
       <p class="muted" id="ghState"></p>
       <div class="row"><button class="ghost" id="ghForget" hidden>この端末からトークンを消す</button></div>
@@ -306,7 +307,7 @@ function render(){
     :`共有リスト（spots.json）を読み込めませんでした`+(nLocal?`。この端末の ${nLocal}件だけ表示中`:'');
   const pending=nLocal+local.hidden.length+Object.keys(local.fix).length+Object.keys(local.cat).length+Object.keys(local.visit).length;
   $('#localBanner').hidden=!(sharedOk&&pending);
-  $('#localText').textContent=token?`この端末だけの変更が ${pending}件あります。`:`この端末だけの変更が ${pending}件あります。書き込み設定をすると共有リストに反映できます。`;
+  $('#localText').textContent=token?`この端末だけの変更が ${pending}件あります。`:`この端末だけの変更が ${pending}件あります。書き込み権を設定すると2人のリストに反映できます。`;
 
   const nDone=located.filter(s=>s.visited).length;
   $('#nWant').textContent=located.length-nDone;$('#nDone').textContent=nDone;
@@ -466,7 +467,7 @@ async function ghGet(){
 }
 // 最新のリストを取り直してから変更を加えて保存する（同時に追加しても消えないよう、衝突したらやり直す）
 async function ghUpdate(mutate,message){
-  if(!token)throw'書き込み設定（トークン）がまだです';
+  if(!token)throw'この端末には書き込み権がありません（設定タブで設定できます）';
   if(!pass)throw'合言葉が必要です';
   for(let i=0;i<3;i++){
     const g=await ghGet();
@@ -495,10 +496,10 @@ async function pushLocal(){
 }
 function updateGhUi(){
   const on=!!token;
-  $('#exportBtn2').textContent=on?'共有リストに反映':'書き込み設定へ';
+  $('#exportBtn2').textContent=on?'共有リストに反映':'書き込み権を設定';
   $('#ghForget').hidden=!on;
-  $('#ghState').textContent=on?'この端末は共有リストを直接更新できます。':'まだ設定されていません。';
-  $('#lkAdd').textContent=on?'共有リストに追加':'この端末に追加（共有には書き込み設定が必要）';
+  $('#ghState').textContent=on?'✓ この端末には書き込み権があります。':'この端末にはまだ書き込み権がありません。';
+  $('#lkAdd').textContent=on?'共有リストに追加':'この端末に追加（2人で共有するには書き込み権が必要）';
 }
 
 // --- リンクから追加 ---
@@ -587,7 +588,10 @@ async function drawMap(items){
     pts.push([s.lat,s.lng]);
   }
   if(here){
-    L.circleMarker([here.lat,here.lng],{radius:7,color:cInk,weight:3,fillColor:'#fff',fillOpacity:1}).bindPopup(`<div class="pop"><b>${esc(hereLabel||'現在地')}</b></div>`).addTo(mapLayer);
+    // Googleマップ風の赤いピン（ほかの場所より前面に表示）
+    const icon=L.divIcon({className:'mepin',iconSize:[34,46],iconAnchor:[17,44],popupAnchor:[0,-40],
+      html:'<svg width="34" height="46" viewBox="0 0 34 46" aria-hidden="true"><path d="M17 1C8.2 1 1 8 1 16.7 1 28.5 17 45 17 45s16-16.5 16-28.3C33 8 25.8 1 17 1z" fill="#ea4335" stroke="#b31412" stroke-width="1.5"/><circle cx="17" cy="16.5" r="6" fill="#fff"/></svg>'});
+    L.marker([here.lat,here.lng],{icon,zIndexOffset:1000,keyboard:false}).bindPopup(`<div class="pop"><b>${esc(hereLabel||'現在地')}</b></div>`).addTo(mapLayer);
   }
   // 表示する場所の組み合わせが変わったときだけ、全体が入るように合わせる
   const sig=items.map(s=>s.k).join('|')+(here?`@${here.lat},${here.lng}`:'');
@@ -678,7 +682,7 @@ $('#lkCoord').onchange=()=>{const c=parseCoords($('#lkCoord').value);if(c)setLkP
 $('#lkHere').onclick=()=>locate(p=>{setLkPos(p,'今いる場所を位置にしました');$('#status').textContent=''});
 $('#ghForm').onsubmit=async e=>{e.preventDefault();const t=$('#ghToken').value.trim();if(!t)return;
   const old=token;token=t;$('#ghState').textContent='確認中…';
-  try{await ghGet();try{localStorage.setItem(TKEY,t)}catch(err){}$('#ghToken').value='';toast('書き込み設定を保存しました')}
+  try{await ghGet();try{localStorage.setItem(TKEY,t)}catch(err){}$('#ghToken').value='';toast('書き込み権を設定しました')}
   catch(err){token=old;$('#ghState').textContent=String(err);return}
   updateGhUi();render()};
 $('#ghForget').onclick=()=>{token=null;try{localStorage.removeItem(TKEY)}catch(e){}updateGhUi();render();toast('トークンを消しました')};
