@@ -102,7 +102,7 @@ details[open] summary::after{transform:rotate(-135deg)}
 #map .pop b{display:block;font-size:15px}
 #map .pop small{color:var(--sub)}
 #map .pop .acts{margin-top:8px}
-#map .pop .acts a{font-size:13px}
+#map .pop .acts a,#map .pop .acts button{font-size:13px;min-height:32px;padding:4px 10px}
 #map .leaflet-control-attribution{font-size:10px}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin:0 0 8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
@@ -581,7 +581,8 @@ async function drawMap(items){
     const v=s.visited?`<small>${fmtDate(s.visited)} に行った${s.vnote?'　'+esc(s.vnote):''}</small>`:'';
     const html=`<div class="pop"><b>${esc(s.name)}</b><small>${esc(s.cat)}</small><br>${d}${d&&v?'<br>':''}${v}
       <div class="acts"><a class="go" href="https://www.google.com/maps/dir/?api=1${hereLabel&&here?`&origin=${here.lat},${here.lng}`:''}&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">ルート</a>
-      <a href="${esc(mapLink(s))}" target="_blank" rel="noopener">詳細</a></div></div>`;
+      <a href="${esc(mapLink(s))}" target="_blank" rel="noopener">詳細</a>
+      ${s.visited?`<button data-munvisit="${esc(s.k)}">行きたいに戻す</button>`:`<button class="vbtn" data-mvisit="${esc(s.k)}">行った</button>`}</div></div>`;
     L.circleMarker([s.lat,s.lng],{radius:8,color:'#fff',weight:2,fillColor:s.visited?cDone:cGo,fillOpacity:1}).bindPopup(html).addTo(mapLayer);
     pts.push([s.lat,s.lng]);
   }
@@ -643,6 +644,11 @@ $('#list').addEventListener('change',e=>{const t=e.target,k=t.dataset.vk;if(k==n
   const n=t.classList.contains('vnote')?t.value.trim():s.vnote;
   if(d===s.visited&&n===s.vnote)return;
   saveVisit(k,d,n,null,'更新しました')});
+// 地図のふきだしの「行った」「行きたいに戻す」（日付は今日。日付・ひとことはリストの「行った」で変更できる）
+$('#map').addEventListener('click',e=>{const t=e.target;
+  if(t.dataset.mvisit!=null){t.disabled=true;saveVisit(t.dataset.mvisit,todayStr(),'',t,null);if(map)map.closePopup()}
+  else if(t.dataset.munvisit!=null){t.disabled=true;saveVisit(t.dataset.munvisit,'','',t,null);if(map)map.closePopup()}
+});
 $('#nav').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   disp=b.dataset.p;applyPage();render();window.scrollTo(0,0);
   if(disp==='add'&&!$('#lkUrl').value){try{const t=await navigator.clipboard.readText();if(pickUrl(t)&&/goo\.gl|google\./.test(t)){$('#lkUrl').value=t;readLink()}}catch(err){}}
