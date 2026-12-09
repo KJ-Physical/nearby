@@ -35,6 +35,12 @@ header.top h1{font-family:"Kiwi Maru","Hiragino Maru Gothic ProN","Zen Maru Goth
 h2{font-size:17px;font-weight:700;margin:0 0 6px}
 .page{padding:18px 0;border-bottom:1px solid var(--line)}
 .page:first-child{padding-top:14px}
+details.fold{padding:16px 2px}
+details.fold summary{gap:8px}
+details.fold summary h2{margin:0}
+details.fold[open] summary{margin-bottom:8px}
+.badge{font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.badge.on{color:var(--accent);border-color:var(--accent)}
 nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:4px max(8px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom))}
 nav.bottom button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:10px;background:transparent;color:var(--sub);font-size:11px;padding:6px 0;min-height:52px}
 nav.bottom button.on{color:var(--accent);font-weight:700}
@@ -235,16 +241,6 @@ button.danger{color:#d70015;border-color:#d70015;font-weight:700}
 
   <!-- 設定 -->
   <div data-on="set">
-    <section class="page" id="ghBox">
-      <h2>書き込み権</h2>
-      <p class="muted">書き込み権があると、この端末での追加・「行った」・カテゴリ変更・削除が、すぐに2人のリストに反映されます。</p>
-      <form class="form" id="ghForm">
-        <input id="ghToken" type="password" autocomplete="off" placeholder="トークン">
-        <button type="submit">設定する</button>
-      </form>
-      <p class="muted" id="ghState"></p>
-      <div class="row"><button class="ghost" id="ghForget" hidden>この端末から書き込み権を消す</button></div>
-    </section>
     <section class="page">
       <h2>テーマ</h2>
       <div class="chips" id="themeSel" style="margin:8px 0 0">
@@ -253,18 +249,28 @@ button.danger{color:#d70015;border-color:#d70015;font-weight:700}
         <button class="chip" data-t="dark">ダーク</button>
       </div>
     </section>
-    <section class="page" id="passBox" hidden>
-      <h2>合言葉</h2>
+    <details class="fold" id="ghBox">
+      <summary><h2>書き込み権</h2><span class="badge" id="ghBadge"></span></summary>
+      <p class="muted">書き込み権があると、この端末での追加・「行った」・カテゴリ変更・削除が、すぐに2人のリストに反映されます。</p>
+      <form class="form" id="ghForm">
+        <input id="ghToken" type="password" autocomplete="off" placeholder="トークン">
+        <button type="submit">設定する</button>
+      </form>
+      <p class="muted" id="ghState"></p>
+      <div class="row"><button class="ghost" id="ghForget" hidden>この端末から書き込み権を消す</button></div>
+    </details>
+    <details class="fold" id="passBox" hidden>
+      <summary><h2>合言葉</h2></summary>
       <p class="muted">合言葉の変更はアプリからはできません。この端末に保存した合言葉を消すと、次に開くときにもう一度入力が必要になります。</p>
       <div class="row"><button class="ghost" id="forgetBtn">この端末から合言葉を消す</button></div>
-    </section>
-    <section class="page">
-      <h2>位置情報がうまく取れないとき</h2>
+    </details>
+    <details class="fold">
+      <summary><h2>位置情報がうまく取れないとき</h2></summary>
       <form class="form" id="manualLoc">
         <input id="mLoc" placeholder="今いる場所の座標（例: 35.6896, 139.7006）">
         <button type="submit">この場所を現在地にする</button>
       </form>
-    </section>
+    </details>
   </div>
   </div>
 </main>
@@ -534,6 +540,7 @@ function updateGhUi(){
   const on=!!token;
   $('#exportBtn2').textContent=on?'共有リストに反映':'書き込み権を設定';
   $('#ghForget').hidden=!on;
+  $('#ghBadge').textContent=on?'設定済み':'未設定';$('#ghBadge').classList.toggle('on',on);
   $('#ghState').textContent=on?'✓ この端末には書き込み権があります。':'この端末にはまだ書き込み権がありません。';
   $('#lkAdd').textContent=on?'共有リストに追加':'この端末に追加（2人で共有するには書き込み権が必要）';
 }
@@ -656,7 +663,7 @@ $('#noCoordList').onchange=e=>{const k=e.target.dataset.fix;if(k==null)return;
   const s=local.added.find(x=>keyOf(x)===k);
   if(s){s.lat=c.lat;s.lng=c.lng}else local.fix[k]=c;
   saveLocal();render();toast('位置を設定しました')};
-$('#exportBtn2').onclick=()=>{if(token)pushLocal();else{disp='set';applyPage();render();window.scrollTo(0,0)}};
+$('#exportBtn2').onclick=()=>{if(token)pushLocal();else{disp='set';applyPage();render();$('#ghBox').open=true;window.scrollTo(0,0)}};
 $('#lkCat').innerHTML=CATS.map(c=>`<option${c==='観光'?' selected':''}>${c}</option>`).join('');
 $('#lkPaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();$('#lkUrl').value=t;if(pickUrl(t))readLink()}catch(e){toast('貼り付けできませんでした。入力欄に長押しで貼り付けてください');$('#lkUrl').focus()}};
 $('#lkRead').onclick=readLink;
