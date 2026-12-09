@@ -7,8 +7,9 @@
 <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://cyberjapandata.gsi.go.jp; connect-src 'self' https://api.github.com https://*.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="近くリスト">
-<title>ふたりの近くリスト</title>
+<meta name="apple-mobile-web-app-title" content="よりみち">
+<title>よりみち</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M8%2050H56%22%20stroke%3D%22%238e8e93%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M17%2050C17%2038%2024%2036%2032%2036S47%2038%2047%2050%22%20stroke%3D%22%23111%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-dasharray%3D%220.1%207%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M32%208c-5.5%200-10%204.3-10%209.8C22%2025.2%2032%2034%2032%2034s10-8.8%2010-16.2C42%2012.3%2037.5%208%2032%208z%22%20fill%3D%22%2314804a%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2218%22%20r%3D%223.6%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#0b0b0c);--card:light-dark(#ffffff,#141416);--ink:light-dark(#111111,#ededed);
@@ -20,7 +21,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system
   padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-tap-highlight-color:transparent}
 main{max-width:560px;margin:0 auto;padding:16px 16px calc(84px + env(safe-area-inset-bottom))}
 h1{font-size:18px;font-weight:700;margin:0;letter-spacing:.01em}
-header.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 0}
+header.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 0}
+header.top .logo{flex:none;margin:-4px 0 -2px}
+header.top h1{font-size:20px;letter-spacing:.06em}
 h2{font-size:17px;font-weight:700;margin:0 0 6px}
 .page{padding:18px 0;border-bottom:1px solid var(--line)}
 .page:first-child{padding-top:14px}
@@ -123,7 +126,12 @@ button.danger{color:#d70015;border-color:#d70015;font-weight:700}
 </head>
 <body>
 <main>
-  <header class="top"><h1>ふたりの近くリスト</h1><div class="muted" id="summary">リストを読み込み中…</div></header>
+  <header class="top"><svg class="logo" width="52" height="34" viewBox="0 0 52 34" fill="none" aria-hidden="true">
+      <path d="M3 29H49" stroke="var(--sub)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M11 29C11 21 17 20 26 20S41 21 41 29" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 4.5"/>
+      <path d="M26 2.5c-3.6 0-6.5 2.8-6.5 6.4 0 4.8 6.5 10.6 6.5 10.6s6.5-5.8 6.5-10.6c0-3.6-2.9-6.4-6.5-6.4z" fill="var(--accent)"/>
+      <circle cx="26" cy="9" r="2.4" fill="var(--bg)"/>
+    </svg><h1>よりみち</h1><div class="muted" id="summary">リストを読み込み中…</div></header>
 
   <section id="lock" class="lockbox" hidden>
     <p>合言葉を入力してください</p>
